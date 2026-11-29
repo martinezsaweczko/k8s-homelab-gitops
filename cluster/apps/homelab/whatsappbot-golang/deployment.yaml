@@ -9,6 +9,9 @@ spec:
   # IMPORTANT: WhatsApp session DB is SQLite and cannot be opened by multiple
   # replicas at the same time. Keep replicas=1 or use a leader-election sidecar.
   replicas: 1
+  # Stop the old pod first: two pods must never open the SQLite database.
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       app: whatsappbot-golang
