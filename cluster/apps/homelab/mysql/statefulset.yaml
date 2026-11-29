@@ -18,7 +18,8 @@ spec:
     spec:
       containers:
         - name: mysql
-          image: mysql:8.4
+          # Pinned by digest: every node must run the same version, or a failover downgrades the data.
+          image: mysql:8.4.13@sha256:8c233bad33d520a7aae1c1e619c3a9775f4a1ba2d463d692fada04ec7f40be00
           imagePullPolicy: IfNotPresent
           env:
             - name: MYSQL_ROOT_PASSWORD
