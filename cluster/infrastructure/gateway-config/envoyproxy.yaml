@@ -8,6 +8,22 @@ spec:
   provider:
     type: Kubernetes
     kubernetes:
+      envoyDeployment:
+        replicas: 3
+        pod:
+          # One pod per node. Failed nodes are ignored, and only pods of the same
+          # version are counted so a rollout cannot block itself.
+          topologySpreadConstraints:
+            - maxSkew: 1
+              topologyKey: kubernetes.io/hostname
+              whenUnsatisfiable: DoNotSchedule
+              nodeTaintsPolicy: Honor
+              matchLabelKeys:
+                - pod-template-hash
+              labelSelector:
+                matchLabels:
+                  gateway.envoyproxy.io/owning-gateway-name: homelab-gateway-internal
+                  gateway.envoyproxy.io/owning-gateway-namespace: gateway
       envoyService:
         annotations:
           metallb.universe.tf/loadBalancerIPs: "172.26.20.34"
