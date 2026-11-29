@@ -7,6 +7,9 @@ metadata:
     app: notifierwhatsapp
 spec:
   replicas: 1
+  # Stop the old pod first: two pods must never open the SQLite database.
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       app: notifierwhatsapp
