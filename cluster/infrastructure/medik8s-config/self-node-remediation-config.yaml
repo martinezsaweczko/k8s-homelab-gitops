@@ -1,0 +1,31 @@
+---
+# DANGER: an agent can reboot its own node even while the NodeHealthCheck is paused.
+# No agent starts on a node until BOTH are true:
+#   - it has the label homelab.remediation/agent=enabled (opt-in, below)
+#   - it does not have remediation.medik8s.io/exclude-from-remediation=true
+# Never start agents without node-role.kubernetes.io/worker on every node: they find each other by
+# it, and an agent that knows no peers reboots its node after maxApiErrorThreshold failed checks.
+apiVersion: self-node-remediation.medik8s.io/v1alpha1
+kind: SelfNodeRemediationConfig
+metadata:
+  name: self-node-remediation-config
+  namespace: self-node-remediation
+  annotations:
+    # Removing it from Git must not reset it to the upstream defaults, which start agents.
+    kustomize.toolkit.fluxcd.io/prune: disabled
+spec:
+  customDsNodeSelectorRequirements:
+    - key: homelab.remediation/agent
+      operator: In
+      values: ["enabled"]
+  watchdogFilePath: /dev/watchdog
+  # 6 x 15 s: survives the 25 s API stall of a dqlite leader change with margin.
+  maxApiErrorThreshold: 6
+  apiCheckInterval: 15s
+  apiServerTimeout: 5s
+  peerUpdateInterval: 1m
+  # (15 s + 5 s) x 6 + 30 s without peers + 60 s watchdog + 30 s reboot = 240 s. Explicit, because
+  # the agent may report its watchdog timeout before knowing it.
+  safeTimeToAssumeNodeRebootedSeconds: 300
+  # The default, 30001, is inside the NodePort range.
+  hostPort: 29001
