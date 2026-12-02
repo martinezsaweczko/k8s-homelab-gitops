@@ -1,7 +1,10 @@
 ---
 # Decides when a node is remediated: after 5 min NotReady, by the agents of the other nodes.
-# Paused: nothing is remediated while pauseRequests is set. Unpause only for supervised tests,
-# and to go live. Pausing does not stop the agents (see self-node-remediation-config.yaml).
+# Live since 2026-12-02 (power-off test passed: pod moved with its data in about 11.5 min).
+# To stop it, for example during maintenance or an incident, add:
+#   pauseRequests:
+#     - "<reason>"
+# Pausing does not stop the agents (see self-node-remediation-config.yaml).
 apiVersion: remediation.medik8s.io/v1alpha1
 kind: NodeHealthCheck
 metadata:
@@ -31,5 +34,3 @@ spec:
     kind: SelfNodeRemediationTemplate
     name: self-node-remediation-automatic-strategy-template
     namespace: self-node-remediation
-  pauseRequests:
-    - "homelab: not tested yet, unpause only for supervised failover tests"
