@@ -44,3 +44,37 @@ configMapGenerator:
       labels:
         grafana_dashboard: "1"
       disableNameSuffixHash: true
+  # Ceph dashboards from upstream ceph-mixin (tentacle branch,
+  # monitoring/ceph-mixin/dashboards_out). Metrics come from the `ceph` job.
+  - name: grafana-dashboard-ceph-cluster
+    namespace: monitoring
+    files:
+      - dashboards/ceph-cluster-advanced.json
+    options:
+      labels:
+        grafana_dashboard: "1"
+      disableNameSuffixHash: true
+  - name: grafana-dashboard-ceph-osds
+    namespace: monitoring
+    files:
+      - dashboards/ceph-osds-overview.json
+    options:
+      labels:
+        grafana_dashboard: "1"
+      disableNameSuffixHash: true
+  - name: grafana-dashboard-ceph-pools
+    namespace: monitoring
+    files:
+      - dashboards/ceph-pool-overview.json
+    options:
+      labels:
+        grafana_dashboard: "1"
+      disableNameSuffixHash: true
+  - name: grafana-dashboard-ceph-cephfs
+    namespace: monitoring
+    files:
+      - dashboards/ceph-cephfs-overview.json
+    options:
+      labels:
+        grafana_dashboard: "1"
+      disableNameSuffixHash: true

@@ -54,6 +54,25 @@ spec:
           requests:
             cpu: 200m
             memory: 512Mi
+        # Ceph runs on the hosts (not in k8s): scrape the ceph-mgr prometheus
+        # module on every mgr. Only the active mgr returns metrics; standbys
+        # answer with an empty body, so failover needs no change here.
+        additionalScrapeConfigs:
+          - job_name: ceph
+            # ceph-mgr sets its own `instance` label on some metrics (e.g.
+            # ceph_disk_occupation); keep it instead of renaming to exported_instance.
+            honor_labels: true
+            scrape_interval: 30s
+            scrape_timeout: 20s
+            static_configs:
+              - targets:
+                  - k8s1.martinez-saweczko.es:9283
+                  - k8s2.martinez-saweczko.es:9283
+                  - k8s3.martinez-saweczko.es:9283
+                labels:
+                  # The ceph-mixin dashboards filter every query on `cluster`;
+                  # use the fsid, as cephadm does.
+                  cluster: 1ae85e60-8b61-4de9-9d05-aa7285434c25
       additionalServiceMonitors:
         - name: notifierwhatsapp
           selector:
