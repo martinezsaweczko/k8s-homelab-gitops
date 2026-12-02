@@ -66,9 +66,9 @@ spec:
             scrape_timeout: 20s
             static_configs:
               - targets:
-                  - 172.26.20.248:9283 # homelab1 / k8s1
-                  - 172.26.20.247:9283 # homelab2 / k8s2
-                  - 172.26.20.246:9283 # homelab3 / k8s3
+                  - k8s1.martinez-saweczko.es:9283
+                  - k8s2.martinez-saweczko.es:9283
+                  - k8s3.martinez-saweczko.es:9283
                 labels:
                   # The ceph-mixin dashboards filter every query on `cluster`;
                   # use the fsid, as cephadm does.
