@@ -1,0 +1,35 @@
+---
+# Decides when a node is remediated: after 5 min NotReady, by the agents of the other nodes.
+# Paused: nothing is remediated while pauseRequests is set. Unpause only for supervised tests,
+# and to go live. Pausing does not stop the agents (see self-node-remediation-config.yaml).
+apiVersion: remediation.medik8s.io/v1alpha1
+kind: NodeHealthCheck
+metadata:
+  name: nodes
+spec:
+  # Only nodes with an agent. A node without one would not reboot itself, and after
+  # safeTimeToAssumeNodeRebootedSeconds its disks would be released while it may still write.
+  selector:
+    matchExpressions:
+      - key: node-role.kubernetes.io/worker
+        operator: Exists
+      - key: homelab.remediation/agent
+        operator: In
+        values: ["enabled"]
+  # 3 nodes: remediate at most one at a time, and never when two are unhealthy (then the
+  # problem is more likely the network or the API than the nodes).
+  minHealthy: 2
+  unhealthyConditions:
+    - type: Ready
+      status: "False"
+      duration: 300s
+    - type: Ready
+      status: Unknown
+      duration: 300s
+  remediationTemplate:
+    apiVersion: self-node-remediation.medik8s.io/v1alpha1
+    kind: SelfNodeRemediationTemplate
+    name: self-node-remediation-automatic-strategy-template
+    namespace: self-node-remediation
+  pauseRequests:
+    - "homelab: not tested yet, unpause only for supervised failover tests"
