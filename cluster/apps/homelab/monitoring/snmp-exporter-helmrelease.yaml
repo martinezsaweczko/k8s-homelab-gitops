@@ -49,6 +49,7 @@ spec:
             - hrDevice
             - hrStorage
             - hrSystem
+            - system
           auth:
             - public_v2
         - name: mikrotik-router-2
@@ -59,5 +60,6 @@ spec:
             - hrDevice
             - hrStorage
             - hrSystem
+            - system
           auth:
             - public_v2
