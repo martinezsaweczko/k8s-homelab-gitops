@@ -46,6 +46,10 @@ spec:
           module:
             - mikrotik
             - if_mib
+            - hrDevice
+            - hrStorage
+            - hrSystem
+            - system
           auth:
             - public_v2
         - name: mikrotik-router-2
@@ -53,5 +57,9 @@ spec:
           module:
             - mikrotik
             - if_mib
+            - hrDevice
+            - hrStorage
+            - hrSystem
+            - system
           auth:
             - public_v2
