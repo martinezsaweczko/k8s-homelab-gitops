@@ -40,7 +40,8 @@ spec:
     prometheus:
       enabled: true
       prometheusSpec:
-        retention: 30d
+        retention: 60d
+        retentionSize: 45GB
         storageSpec:
           volumeClaimTemplate:
             spec:
