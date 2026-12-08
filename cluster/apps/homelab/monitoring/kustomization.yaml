@@ -78,3 +78,19 @@ configMapGenerator:
       labels:
         grafana_dashboard: "1"
       disableNameSuffixHash: true
+  - name: grafana-dashboard-newspaper-ops
+    namespace: monitoring
+    files:
+      - dashboards/newspaper-ops.json
+    options:
+      labels:
+        grafana_dashboard: "1"
+      disableNameSuffixHash: true
+  - name: grafana-dashboard-whatsappbot-ops
+    namespace: monitoring
+    files:
+      - dashboards/whatsappbot-ops.json
+    options:
+      labels:
+        grafana_dashboard: "1"
+      disableNameSuffixHash: true
