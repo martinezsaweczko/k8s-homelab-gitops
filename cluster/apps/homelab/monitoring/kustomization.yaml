@@ -94,3 +94,11 @@ configMapGenerator:
       labels:
         grafana_dashboard: "1"
       disableNameSuffixHash: true
+  - name: grafana-dashboard-telegram-download
+    namespace: monitoring
+    files:
+      - dashboards/telegram-download.json
+    options:
+      labels:
+        grafana_dashboard: "1"
+      disableNameSuffixHash: true

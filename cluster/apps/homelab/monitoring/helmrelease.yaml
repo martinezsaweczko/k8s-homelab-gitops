@@ -149,6 +149,20 @@ spec:
               path: /metrics
               interval: 30s
               scrapeTimeout: 10s
+        # telegram-download: /metrics on its own port (9090); the API port is
+        # closed to Prometheus by the app's NetworkPolicy.
+        - name: telegram-download
+          selector:
+            matchLabels:
+              app: telegram-download
+          namespaceSelector:
+            matchNames:
+              - telegram-download
+          endpoints:
+            - port: metrics
+              path: /metrics
+              interval: 30s
+              scrapeTimeout: 10s
     alertmanager:
       enabled: false
 

@@ -1,0 +1,102 @@
+# The API has no authentication, so this policy is its only access control.
+# Kubelet probes come from the node, which Calico always allows.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: telegram-download
+  namespace: telegram-download
+spec:
+  podSelector:
+    matchLabels:
+      app: telegram-download
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    # API: only the internal gateway's Envoy pods. The public gateway's pods
+    # carry another owning-gateway-name and stay out.
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: envoy-gateway-system
+          podSelector:
+            matchLabels:
+              gateway.envoyproxy.io/owning-gateway-name: homelab-gateway-internal
+      ports:
+        - port: http
+          protocol: TCP
+    # Metrics: only Prometheus (kube-prometheus-stack in monitoring).
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: monitoring
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: prometheus
+      ports:
+        - port: metrics
+          protocol: TCP
+  egress:
+    # DNS through CoreDNS.
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - port: 53
+          protocol: UDP
+        - port: 53
+          protocol: TCP
+    # MySQL through mysql.martinez-saweczko.es: the LoadBalancer address, and
+    # the pod itself, since Calico evaluates egress after the service DNAT.
+    - to:
+        - ipBlock:
+            cidr: 172.26.20.35/32
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: mysql
+          podSelector:
+            matchLabels:
+              app: mysql
+      ports:
+        - port: 3306
+          protocol: TCP
+    # Telegram (MTProto) on 443 only, to the ranges published at
+    # https://core.telegram.org/resources/cidr.txt (2026-12-08). Telegram
+    # changes them without notice: if downloads from one DC stall, refresh
+    # this list.
+    - to:
+        - ipBlock:
+            cidr: 91.105.192.0/23
+        - ipBlock:
+            cidr: 91.108.4.0/22
+        - ipBlock:
+            cidr: 91.108.8.0/22
+        - ipBlock:
+            cidr: 91.108.12.0/22
+        - ipBlock:
+            cidr: 91.108.16.0/22
+        - ipBlock:
+            cidr: 91.108.20.0/22
+        - ipBlock:
+            cidr: 91.108.56.0/22
+        - ipBlock:
+            cidr: 149.154.160.0/20
+        - ipBlock:
+            cidr: 185.76.151.0/24
+        - ipBlock:
+            cidr: 2001:67c:4e8::/48
+        - ipBlock:
+            cidr: 2001:b28:f23c::/48
+        - ipBlock:
+            cidr: 2001:b28:f23d::/48
+        - ipBlock:
+            cidr: 2001:b28:f23f::/48
+        - ipBlock:
+            cidr: 2a0a:f280::/32
+      ports:
+        - port: 443
+          protocol: TCP

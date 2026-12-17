@@ -1,0 +1,21 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: telegram-download
+  namespace: telegram-download
+  labels:
+    app: telegram-download
+spec:
+  type: ClusterIP
+  selector:
+    app: telegram-download
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+      protocol: TCP
+    # Serves /metrics only, for Prometheus.
+    - name: metrics
+      port: 9090
+      targetPort: metrics
+      protocol: TCP

@@ -1,0 +1,18 @@
+# Downloaded files. ceph-csi sets the subvolume quota to the requested size,
+# and CephFS reports that quota as the file system size, so retention deletes
+# the oldest downloads once usage passes 90% (about 180Gi).
+#
+# Only this one pod may write here (single instance per Telegram account). The
+# session lives encrypted in MySQL, not on a volume.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: telegram-download-downloads
+  namespace: telegram-download
+spec:
+  accessModes:
+    - ReadWriteMany
+  storageClassName: ceph-csi-cephfs
+  resources:
+    requests:
+      storage: 200Gi
