@@ -63,12 +63,9 @@ spec:
               value: "true"
             - name: APP_STORAGE_ROOT
               value: /data/downloads
-            # FIRST START ONLY: creates the storage marker on the empty
-            # volume and records its ID in MySQL. Remove it once the pod has
-            # started: the service refuses a root without the marker, so
-            # nothing ever lands in an unmounted directory.
-            - name: APP_STORAGE_INIT_ROOT
-              value: "true"
+            # APP_STORAGE_INIT_ROOT is for the first start on a new, empty
+            # volume only. Never leave it set: with downloads on the volume
+            # the service refuses to start.
             - name: APP_SHUTDOWN_TIMEOUT
               value: 30s
             - name: APP_LOG_LEVEL
