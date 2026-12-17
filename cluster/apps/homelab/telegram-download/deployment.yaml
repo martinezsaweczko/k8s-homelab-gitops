@@ -46,7 +46,7 @@ spec:
       containers:
         - name: telegram-download
           # Deployed by digest. Flux ImagePolicy: flux-system/telegram-download
-          image: ghcr.io/martinezsaweczko/telegram-download-golang:0.1.3@sha256:8b623cf39fcf392c494006ad62ffd445b370328e809ddbb09c175cfcac2ed3f8 # {"$imagepolicy": "flux-system:telegram-download"}
+          image: ghcr.io/martinezsaweczko/telegram-download-golang:0.2.0@sha256:b0aec6b249a955da3b5da396aa858f757ba679c0628539d29d19c9b9156842a2 # {"$imagepolicy": "flux-system:telegram-download"}
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
