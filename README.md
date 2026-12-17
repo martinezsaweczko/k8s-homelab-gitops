@@ -380,6 +380,7 @@ LAN client ──► 172.26.20.34:443 (homelab-gateway-internal LoadBalancer)
 | `pihole.martinez-saweczko.es` | `pihole-pihole-web:80` | Pi-hole admin UI |
 | `claudeai.martinez-saweczko.es` | `claudeai-api:46564` | claudeai-api (all paths are routed and open: no API key, LAN only) |
 | `notifierwhatsapp.martinez-saweczko.es` | `notifierwhatsapp:8080` | notifierwhatsapp API / Swagger |
+| `telegramdownloader.martinez-saweczko.es` | `telegram-download:8080` | telegram-download-golang API (no authentication: controls the Telegram account, LAN only; never on the public gateway) |
 
 ### Dedicated app LoadBalancers
 

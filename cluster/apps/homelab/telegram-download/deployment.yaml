@@ -1,0 +1,164 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: telegram-download
+  namespace: telegram-download
+  labels:
+    app: telegram-download
+spec:
+  # IMPORTANT: exactly one replica, replaced with Recreate.
+  #
+  # The Telegram session is a credential for the whole account. Two processes
+  # using it at once make Telegram answer AUTH_KEY_DUPLICATED, invalidate the
+  # session and force a new login. The service also holds a MySQL GET_LOCK:
+  # a second pod refuses to start, and a pod that loses the lock exits.
+  # On a node failure that lock is the only guard: never force-delete this
+  # pod while its node may still be running it.
+  replicas: 1
+  revisionHistoryLimit: 3
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: telegram-download
+  template:
+    metadata:
+      labels:
+        app: telegram-download
+    spec:
+      serviceAccountName: telegram-download
+      automountServiceAccountToken: false
+      # The service reads only APP_* variables.
+      enableServiceLinks: false
+      # Above APP_SHUTDOWN_TIMEOUT (30s): on SIGTERM the service checkpoints
+      # the backfill job, requeues the download in progress, stops the
+      # Telegram client and releases the lock within that deadline.
+      terminationGracePeriodSeconds: 45
+      securityContext:
+        runAsNonRoot: true
+        # The distroless "nonroot" user of the image.
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: telegram-download
+          # Deployed by digest. Flux ImagePolicy: flux-system/telegram-download
+          image: ghcr.io/martinezsaweczko/telegram-download-golang:0.1.3@sha256:8b623cf39fcf392c494006ad62ffd445b370328e809ddbb09c175cfcac2ed3f8 # {"$imagepolicy": "flux-system:telegram-download"}
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8080
+              protocol: TCP
+            - name: metrics
+              containerPort: 9090
+              protocol: TCP
+          env:
+            # No authentication: whoever reaches port 8080 controls the
+            # Telegram account. Only the internal gateway's Envoy pods may
+            # reach it (networkpolicy.yaml); keep the route internal.
+            - name: APP_AUTH_DISABLED
+              value: "true"
+            - name: APP_STORAGE_ROOT
+              value: /data/downloads
+            # FIRST START ONLY: creates the storage marker on the empty
+            # volume and records its ID in MySQL. Remove it once the pod has
+            # started: the service refuses a root without the marker, so
+            # nothing ever lands in an unmounted directory.
+            - name: APP_STORAGE_INIT_ROOT
+              value: "true"
+            - name: APP_SHUTDOWN_TIMEOUT
+              value: 30s
+            - name: APP_LOG_LEVEL
+              value: info
+            - name: APP_METRICS_PORT
+              value: "9090"
+            # Secrets are read from files of the Secret volume, never from
+            # environment variables or flags.
+            - name: APP_MYSQL_DSN_FILE
+              value: /run/secrets/telegram-download/mysql-dsn
+            - name: APP_SESSION_KEY_FILE
+              value: /run/secrets/telegram-download/session-key
+            - name: APP_TELEGRAM_API_HASH_FILE
+              value: /run/secrets/telegram-download/api-hash
+            - name: APP_TELEGRAM_PHONE_FILE
+              value: /run/secrets/telegram-download/phone
+            # api_id has no *_FILE setting; it is useless without api_hash.
+            - name: APP_TELEGRAM_API_ID
+              valueFrom:
+                secretKeyRef:
+                  name: telegram-download
+                  key: api-id
+            - name: GOMEMLIMIT
+              valueFrom:
+                resourceFieldRef:
+                  resource: limits.memory
+          # HTTP starts last: MySQL, migrations, the instance lock, the
+          # Telegram connection and the storage reconcile come first.
+          startupProbe:
+            httpGet:
+              path: /livez
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 2
+            failureThreshold: 60
+          # Never depends on MySQL or Telegram, so their outages do not
+          # restart the pod.
+          livenessProbe:
+            httpGet:
+              path: /livez
+              port: http
+            periodSeconds: 20
+            timeoutSeconds: 2
+            failureThreshold: 3
+          # Ready without a Telegram login, so the login API stays reachable.
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 2
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: "1"
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: downloads
+              mountPath: /data/downloads
+            - name: secrets
+              mountPath: /run/secrets/telegram-download
+              readOnly: true
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: downloads
+          persistentVolumeClaim:
+            claimName: telegram-download-downloads
+        - name: secrets
+          secret:
+            secretName: telegram-download
+            defaultMode: 0400
+            items:
+              - key: mysql-dsn
+                path: mysql-dsn
+              - key: session-key
+                path: session-key
+              - key: api-hash
+                path: api-hash
+              - key: phone
+                path: phone
+        - name: tmp
+          emptyDir:
+            sizeLimit: 16Mi

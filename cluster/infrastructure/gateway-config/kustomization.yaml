@@ -14,3 +14,4 @@ resources:
   - family-ledger-https-redirect.yaml
   - mentorium-studio-https-redirect.yaml
   - newspaper-https-redirect.yaml
+  - telegram-download-https-redirect.yaml

@@ -1,0 +1,13 @@
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: telegram-download-tls
+  namespace: gateway
+spec:
+  secretName: telegram-download-tls
+  issuerRef:
+    name: letsencrypt-prod
+    kind: ClusterIssuer
+  dnsNames:
+    - "telegramdownloader.martinez-saweczko.es"

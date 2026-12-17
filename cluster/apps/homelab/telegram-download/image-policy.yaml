@@ -1,0 +1,18 @@
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImagePolicy
+metadata:
+  name: telegram-download
+  namespace: flux-system
+spec:
+  imageRepositoryRef:
+    name: telegram-download
+  # Release tags X.Y.Z only (the pipeline also pushes X.Y, X, sha-* and latest).
+  filterTags:
+    pattern: '^\d+\.\d+\.\d+$'
+  policy:
+    semver:
+      range: ">=0.1.3"
+  # The app is deployed by digest, never by a movable tag: reflect the digest
+  # of the elected tag so the image marker writes tag@sha256:...
+  digestReflectionPolicy: Always
+  interval: 10m

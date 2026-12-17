@@ -41,6 +41,8 @@ spec:
             namespace: gateway
           - name: family-ledger-tls
             namespace: gateway
+          - name: telegram-download-tls
+            namespace: gateway
       allowedRoutes:
         namespaces:
           from: All

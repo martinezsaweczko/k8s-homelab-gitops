@@ -1,0 +1,20 @@
+---
+# Internal gateway only (172.26.20.34). The API runs without authentication
+# (APP_AUTH_DISABLED): whoever reaches this hostname controls the Telegram
+# account. Never attach it to homelab-gateway-public.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: telegram-download-internal
+  namespace: telegram-download
+spec:
+  parentRefs:
+    - name: homelab-gateway-internal
+      namespace: gateway
+      sectionName: https
+  hostnames:
+    - "telegramdownloader.martinez-saweczko.es"
+  rules:
+    - backendRefs:
+        - name: telegram-download
+          port: 8080
