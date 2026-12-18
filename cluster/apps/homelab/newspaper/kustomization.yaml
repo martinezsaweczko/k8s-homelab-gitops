@@ -6,6 +6,8 @@ resources:
   - configmap.yaml
   - pv-pdfs.yaml
   - pvc-pdfs.yaml
+  - pv-magazines.yaml
+  - pvc-magazines.yaml
   - pvc-data.yaml
   - deployment.yaml
   - service.yaml

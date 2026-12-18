@@ -27,6 +27,9 @@ spec:
         runAsGroup: 1000
         fsGroup: 1000
         fsGroupChangePolicy: OnRootMismatch
+        # telegram-download writes the magazines as 65532:65532 with folders 0750 and files 0640:
+        # joining its group is what lets this pod read them (the mount is read-only anyway).
+        supplementalGroups: [65532]
       containers:
         - name: newspaper
           # Flux ImagePolicy: flux-system/newspaper
@@ -49,6 +52,9 @@ spec:
               mountPath: /data
             - name: pdfs
               mountPath: /newspapers
+              readOnly: true
+            - name: magazines
+              mountPath: /magazines
               readOnly: true
           # /login is public and cheap; the start waits for MySQL and applies migrations.
           startupProbe:
@@ -89,4 +95,8 @@ spec:
         - name: pdfs
           persistentVolumeClaim:
             claimName: newspaper-pdfs
+            readOnly: true
+        - name: magazines
+          persistentVolumeClaim:
+            claimName: newspaper-magazines
             readOnly: true

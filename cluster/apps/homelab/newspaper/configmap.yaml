@@ -7,6 +7,13 @@ data:
   # The shared newspaper PDFs (whatsappbot-golang's CephFS volume, read-only). The app reads the
   # nacional/, internacional/ and magazine/ subfolders; regions come from regions.json, not folders.
   NEWSPAPER_DIR: "/newspapers"
+  # The magazines (telegram-download's CephFS volume, read-only), shown under Revistas. Files are
+  # <channel_id>/<message_id>-<document_id>.pdf; the AI names each one from its first page.
+  MAGAZINE_DIR: "/magazines"
+  # OpenAI-compatible API that names new magazine files and flags adult titles (text only: the
+  # file name and the first pages' text, never anything about readers).
+  AI_BASE_URL: "https://claudeai.martinez-saweczko.es/v1"
+  AI_MODEL: "haiku"
   # users.json, regions.json and the rendered front pages (PVC newspaper-data).
   DATA_DIR: "/data"
   PUBLIC_ORIGIN: "https://kiosko.martinez-saweczko.es"

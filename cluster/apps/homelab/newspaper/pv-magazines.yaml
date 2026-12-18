@@ -1,0 +1,36 @@
+# Read-only static view of telegram-download's volume (PVC telegram-download-downloads), the
+# magazines the newspaper app shows under Revistas. A PVC cannot be mounted across namespaces, so
+# this PV points at the same CephFS subvolume path with its own volumeHandle.
+#
+# SAFETY: reclaim policy Retain and readOnly. Deleting the newspaper PVC or this PV never
+# deletes the data; the files belong to telegram-download (which also deletes old ones itself).
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: newspaper-magazines-ro
+spec:
+  capacity:
+    storage: 200Gi
+  accessModes:
+    - ReadOnlyMany
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: ""
+  volumeMode: Filesystem
+  claimRef:
+    namespace: newspaper
+    name: newspaper-magazines
+  csi:
+    driver: cephfs.csi.ceph.com
+    # Unique handle: never reuse the original PV's volumeHandle.
+    volumeHandle: newspaper-magazines-ro
+    readOnly: true
+    # Static volumes stage with userID/userKey from this secret (managed by the k8s-homelab
+    # Ansible role k8s-ceph-csi).
+    nodeStageSecretRef:
+      name: ceph-secret
+      namespace: ceph-csi-cephfs
+    volumeAttributes:
+      clusterID: "1ae85e60-8b61-4de9-9d05-aa7285434c25"
+      fsName: "cephfs"
+      staticVolume: "true"
+      rootPath: "/volumes/csi/csi-vol-0589d43f-07ff-4d7a-ad9c-dae3741c91f5/7a6eeb1f-7a5b-41c5-adc6-234e1b34198b"
