@@ -6,8 +6,12 @@ on:
       - flux-image-updates
 
 permissions:
-  contents: read
+  contents: write
   pull-requests: write
+
+concurrency:
+  group: flux-image-update-pr
+  cancel-in-progress: false
 
 jobs:
   create-pr:
@@ -39,3 +43,33 @@ jobs:
             --body "$PR_BODY" \
             --repo ${{ github.repository }} \
             || true
+
+      # Every app shares the flux-image-updates branch. Merge only when the single
+      # change is a patch bump of the WhatsApp bot image; anything else waits for
+      # a manual merge.
+      - name: Merge WhatsApp bot patch updates
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          file=cluster/apps/homelab/whatsappbot-golang/deployment.yaml
+          manual() { echo "Left for manual merge: $1" | tee -a "$GITHUB_STEP_SUMMARY"; exit 0; }
+
+          changed="$(git diff --no-renames --numstat "origin/main...$HEAD_SHA")"
+          [ "$changed" = "$(printf '1\t1\t%s' "$file")" ] || manual "not only the WhatsApp bot image line changed"
+
+          # Prints "<major.minor> <patch>" of the image line removed (-) or added (+)
+          version() {
+            git diff --no-renames -U0 "origin/main...$HEAD_SHA" -- "$file" |
+              sed -nE "s|^[$1] +image: ghcr\.io/martinezsaweczko/whatsapp-golang:([0-9]+\.[0-9]+)\.([0-9]+) # \{\"\\\$imagepolicy\": \"flux-system:whatsappbot-golang\"\}\$|\1 \2|p"
+          }
+          read -r old_minor old_patch <<< "$(version -)" || true
+          read -r new_minor new_patch <<< "$(version +)" || true
+          [ -n "$old_patch" ] && [ -n "$new_patch" ] || manual "the changed line is not the expected image line"
+          [ "$old_minor" = "$new_minor" ] && [ "$new_patch" -gt "$old_patch" ] ||
+            manual "$old_minor.$old_patch -> $new_minor.$new_patch is not a patch bump"
+
+          gh pr merge flux-image-updates --squash --match-head-commit "$HEAD_SHA" \
+            --subject "chore: update whatsappbot-golang image to $new_minor.$new_patch" --repo "$GITHUB_REPOSITORY"
+          echo "Merged $old_minor.$old_patch -> $new_minor.$new_patch" | tee -a "$GITHUB_STEP_SUMMARY"
