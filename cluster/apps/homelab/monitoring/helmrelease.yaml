@@ -166,6 +166,27 @@ spec:
     alertmanager:
       enabled: false
 
+    # Alertmanager is off, so these only show in Prometheus and Grafana; nothing
+    # is notified until a receiver is configured.
+    additionalPrometheusRulesMap:
+      whatsappbot-golang:
+        groups:
+          - name: whatsappbot-golang
+            rules:
+              # /health does not reflect the WhatsApp connection, so a client that
+              # WhatsApp rejects ("Client outdated (405)") still looks healthy.
+              - alert: WhatsAppBotDisconnected
+                expr: max(whatsapp_connected{namespace="whatsappbot-golang"}) == 0 or absent(whatsapp_connected{namespace="whatsappbot-golang"})
+                for: 10m
+                labels:
+                  severity: critical
+                annotations:
+                  summary: The WhatsApp bot is not connected to WhatsApp
+                  description: >-
+                    Not connected for 10 minutes, or its metrics are missing. If the
+                    logs say "Client outdated (405)", run the whatsmeow-update
+                    workflow in whatsapp-golang with min_age_days=0.
+
     nodeExporter:
       enabled: true
 
