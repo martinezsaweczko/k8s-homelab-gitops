@@ -19,6 +19,16 @@ spec:
         app: secondbrain-whisper
     spec:
       automountServiceAccountToken: false
+      # k8s3 has the most CPU. Preferred, not required: if it is down, Whisper runs elsewhere, slower.
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              preference:
+                matchExpressions:
+                  - key: kubernetes.io/hostname
+                    operator: In
+                    values: ["k8s3", "k8s3.martinez-saweczko.es"]
       securityContext:
         runAsNonRoot: true
         runAsUser: 10001
@@ -31,8 +41,9 @@ spec:
           image: ghcr.io/martinezsaweczko/secondbrain-whisper:0.2.0 # {"$imagepolicy": "flux-system:secondbrain-whisper"}
           imagePullPolicy: IfNotPresent
           env:
+            # one CPU of k8s3's six stays free for everything else
             - name: WHISPER_THREADS
-              value: "3"
+              value: "5"
             - name: MAX_AUDIO_MINUTES
               valueFrom:
                 configMapKeyRef:
@@ -71,7 +82,7 @@ spec:
               cpu: 250m
               memory: 2200Mi
             limits:
-              cpu: "3"
+              cpu: "5"
               memory: 3Gi
           volumeMounts:
             - name: models
