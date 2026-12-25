@@ -1,0 +1,19 @@
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: secondbrain-public-https-redirect
+  namespace: gateway
+spec:
+  parentRefs:
+    - name: homelab-gateway-public
+      namespace: gateway
+      sectionName: http
+  hostnames:
+    - "secondbrain.martinez-saweczko.es"
+  rules:
+    - filters:
+        - type: RequestRedirect
+          requestRedirect:
+            scheme: https
+            statusCode: 301

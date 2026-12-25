@@ -15,3 +15,4 @@ resources:
   - mentorium-studio-https-redirect.yaml
   - newspaper-https-redirect.yaml
   - telegram-download-https-redirect.yaml
+  - secondbrain-https-redirect.yaml

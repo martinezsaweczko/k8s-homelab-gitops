@@ -1,0 +1,117 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: secondbrain-whisper
+  namespace: secondbrain
+  labels:
+    app: secondbrain-whisper
+spec:
+  replicas: 1
+  # its volume can only be mounted by one node at a time
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: secondbrain-whisper
+  template:
+    metadata:
+      labels:
+        app: secondbrain-whisper
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        fsGroupChangePolicy: OnRootMismatch
+      containers:
+        - name: whisper
+          # Flux ImagePolicy: flux-system/secondbrain-whisper
+          image: ghcr.io/martinezsaweczko/secondbrain-whisper:0.2.0 # {"$imagepolicy": "flux-system:secondbrain-whisper"}
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: WHISPER_THREADS
+              value: "3"
+            - name: MAX_AUDIO_MINUTES
+              valueFrom:
+                configMapKeyRef:
+                  name: secondbrain
+                  key: MAX_AUDIO_MINUTES
+          ports:
+            - name: http
+              containerPort: 8000
+              protocol: TCP
+          # the first start downloads the model
+          startupProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 10
+            failureThreshold: 120
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 30
+            timeoutSeconds: 10
+            failureThreshold: 5
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 10
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 250m
+              memory: 2200Mi
+            limits:
+              cpu: "3"
+              memory: 3Gi
+          volumeMounts:
+            - name: models
+              mountPath: /models
+      volumes:
+        - name: models
+          persistentVolumeClaim:
+            claimName: secondbrain-whisper-models
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: secondbrain-whisper
+  namespace: secondbrain
+spec:
+  type: ClusterIP
+  selector:
+    app: secondbrain-whisper
+  ports:
+    - name: http
+      port: 8000
+      targetPort: http
+      protocol: TCP
+---
+# Whisper has no login: only the transcriber may reach it.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: secondbrain-whisper
+  namespace: secondbrain
+spec:
+  podSelector:
+    matchLabels:
+      app: secondbrain-whisper
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: secondbrain-transcriber
+      ports:
+        - protocol: TCP
+          port: 8000
