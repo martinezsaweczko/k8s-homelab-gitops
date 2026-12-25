@@ -33,6 +33,8 @@ spec:
             namespace: gateway
           - name: newspaper-tls
             namespace: gateway
+          - name: secondbrain-tls
+            namespace: gateway
       allowedRoutes:
         namespaces:
           from: All

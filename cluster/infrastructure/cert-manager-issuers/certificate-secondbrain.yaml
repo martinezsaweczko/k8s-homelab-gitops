@@ -1,0 +1,13 @@
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: secondbrain-tls
+  namespace: gateway
+spec:
+  secretName: secondbrain-tls
+  issuerRef:
+    name: letsencrypt-prod
+    kind: ClusterIssuer
+  dnsNames:
+    - "secondbrain.martinez-saweczko.es"

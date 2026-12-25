@@ -1,0 +1,29 @@
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImagePolicy
+metadata:
+  name: secondbrain
+  namespace: flux-system
+spec:
+  imageRepositoryRef:
+    name: secondbrain
+  # Release tags X.Y.Z only; the pipeline also pushes X.Y and latest.
+  filterTags:
+    pattern: '^\d+\.\d+\.\d+$'
+  policy:
+    semver:
+      range: ">=0.2.0"
+---
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImagePolicy
+metadata:
+  name: secondbrain-whisper
+  namespace: flux-system
+spec:
+  imageRepositoryRef:
+    name: secondbrain-whisper
+  # Release tags X.Y.Z only; the pipeline also pushes X.Y and latest.
+  filterTags:
+    pattern: '^\d+\.\d+\.\d+$'
+  policy:
+    semver:
+      range: ">=0.2.0"

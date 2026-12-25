@@ -1,0 +1,16 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: secondbrain
+  namespace: secondbrain
+  labels:
+    app: secondbrain
+spec:
+  type: ClusterIP
+  selector:
+    app: secondbrain
+  ports:
+    - name: http
+      port: 3000
+      targetPort: http
+      protocol: TCP

@@ -1,0 +1,83 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: secondbrain-transcriber
+  namespace: secondbrain
+  labels:
+    app: secondbrain-transcriber
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: secondbrain-transcriber
+  template:
+    metadata:
+      labels:
+        app: secondbrain-transcriber
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+      containers:
+        - name: transcriber
+          # Flux ImagePolicy: flux-system/secondbrain
+          image: ghcr.io/martinezsaweczko/secondbrain:0.2.0 # {"$imagepolicy": "flux-system:secondbrain"}
+          imagePullPolicy: IfNotPresent
+          command: ["node", "server/transcriber.js"]
+          # only what it needs: no Google or session secrets
+          env:
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: secondbrain
+                  key: DATABASE_URL
+            - name: WHISPER_URL
+              value: http://secondbrain-whisper:8000
+            - name: PORT
+              value: "3000"
+            - name: MAX_AUDIO_MINUTES
+              valueFrom:
+                configMapKeyRef:
+                  name: secondbrain
+                  key: MAX_AUDIO_MINUTES
+          ports:
+            - name: http
+              containerPort: 3000
+              protocol: TCP
+          startupProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 5
+            failureThreshold: 36
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 30
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http
+            periodSeconds: 10
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          volumeMounts:
+            - name: recordings
+              mountPath: /data/recordings
+      volumes:
+        - name: recordings
+          persistentVolumeClaim:
+            claimName: secondbrain-recordings

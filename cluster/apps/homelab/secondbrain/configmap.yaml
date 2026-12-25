@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: secondbrain
+  namespace: secondbrain
+data:
+  # Also the Google redirect address: <PUBLIC_ORIGIN>/auth/google/callback
+  PUBLIC_ORIGIN: "https://secondbrain.martinez-saweczko.es"
+  PORT: "3000"
+  # The same value in the web app, the transcriber and Whisper. An hour needs up to 2.8 GiB in Whisper.
+  MAX_AUDIO_MINUTES: "60"

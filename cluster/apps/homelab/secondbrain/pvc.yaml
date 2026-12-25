@@ -1,0 +1,25 @@
+# Recordings wait here until their text is approved. Shared by the web app and the transcriber.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: secondbrain-recordings
+  namespace: secondbrain
+spec:
+  accessModes: [ReadWriteMany]
+  storageClassName: ceph-csi-cephfs
+  resources:
+    requests:
+      storage: 10Gi
+---
+# The speech model, downloaded on first start (1.6 GB).
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: secondbrain-whisper-models
+  namespace: secondbrain
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: ceph-csi-rbd
+  resources:
+    requests:
+      storage: 5Gi
