@@ -3,11 +3,15 @@ kind: Kustomization
 resources:
   - namespace.yaml
   - secret.sops.yaml
+  - secret-notes.sops.yaml
+  - secret-vault-owner.sops.yaml
+  - secret-sync.sops.yaml
   - configmap.yaml
   - pvc.yaml
   - deployment.yaml
   - deployment-transcriber.yaml
   - whisper.yaml
+  - notes.yaml
   - service.yaml
   - httproute-public.yaml
   - image-repository.yaml

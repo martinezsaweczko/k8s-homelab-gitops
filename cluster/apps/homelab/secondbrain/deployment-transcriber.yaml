@@ -24,7 +24,7 @@ spec:
       containers:
         - name: transcriber
           # Flux ImagePolicy: flux-system/secondbrain
-          image: ghcr.io/martinezsaweczko/secondbrain:0.2.1 # {"$imagepolicy": "flux-system:secondbrain"}
+          image: ghcr.io/martinezsaweczko/secondbrain:0.4.0 # {"$imagepolicy": "flux-system:secondbrain"}
           imagePullPolicy: IfNotPresent
           command: ["node", "server/transcriber.js"]
           # only what it needs: no Google or session secrets

@@ -1,0 +1,204 @@
+# Notes: Claude writes them (worker) and Obsidian Sync takes them to the other devices (sync).
+# Both share the vault's volume, so they run in one pod, and never twice at the same time.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: secondbrain-notes
+  namespace: secondbrain
+  labels:
+    app: secondbrain-notes
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: secondbrain-notes
+  template:
+    metadata:
+      labels:
+        app: secondbrain-notes
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      terminationGracePeriodSeconds: 60
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: worker
+          # Flux ImagePolicy: flux-system/secondbrain-worker
+          image: ghcr.io/martinezsaweczko/secondbrain-worker:0.4.0 # {"$imagepolicy": "flux-system:secondbrain-worker"}
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: secondbrain
+                  key: DATABASE_URL
+            - name: ANTHROPIC_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: secondbrain-notes
+                  key: ANTHROPIC_API_KEY
+            - name: VAULT_OWNER_EMAIL
+              valueFrom:
+                secretKeyRef:
+                  name: secondbrain-vault-owner
+                  key: VAULT_OWNER_EMAIL
+            - name: NOTES_TIMEZONE
+              value: Europe/Madrid
+            # in any 24 hours; at the limit, texts wait
+            - name: NOTES_MAX_DAILY_RUNS
+              value: "40"
+            - name: NOTES_MAX_DAILY_COST_USD
+              value: "5"
+          ports:
+            - name: http
+              containerPort: 3000
+              protocol: TCP
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 15
+            periodSeconds: 30
+            timeoutSeconds: 5
+          # not ready while it installs Claude Code on first start
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 5
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 50m
+              memory: 256Mi
+            limits:
+              cpu: "2"
+              memory: 2Gi
+          volumeMounts:
+            - name: vault
+              mountPath: /vault
+            - name: worker-state
+              mountPath: /state
+            - name: tmp
+              mountPath: /tmp
+              subPath: worker
+        - name: sync
+          # Flux ImagePolicy: flux-system/secondbrain-sync
+          image: ghcr.io/martinezsaweczko/secondbrain-sync:0.4.0 # {"$imagepolicy": "flux-system:secondbrain-sync"}
+          imagePullPolicy: IfNotPresent
+          # waits until Obsidian is connected in the web app: Settings > Obsidian connection
+          args: ["serve"]
+          env:
+            # for this container and the web app only: never give it to the worker
+            - name: SYNC_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: secondbrain-sync
+                  key: SYNC_KEY
+            - name: PORT
+              value: "3001"
+            - name: SYNC_VAULT
+              value: "David Notes"
+            - name: SYNC_DEVICE
+              value: secondBrain
+            # two-way, but the image lets only changes in inbox/ leave
+            - name: SYNC_MODE
+              value: bidirectional
+          ports:
+            - name: sync
+              containerPort: 3001
+              protocol: TCP
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: sync
+            initialDelaySeconds: 10
+            periodSeconds: 30
+            timeoutSeconds: 5
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 20m
+              memory: 128Mi
+            limits:
+              cpu: "1"
+              memory: 1Gi
+          volumeMounts:
+            - name: vault
+              mountPath: /vault
+            # the Obsidian login: never mount it in the worker
+            - name: sync-state
+              mountPath: /state
+            - name: tmp
+              mountPath: /tmp
+              subPath: sync
+      volumes:
+        - name: vault
+          persistentVolumeClaim:
+            claimName: secondbrain-vault
+        - name: sync-state
+          persistentVolumeClaim:
+            claimName: secondbrain-sync-state
+        - name: worker-state
+          persistentVolumeClaim:
+            claimName: secondbrain-worker-state
+        - name: tmp
+          emptyDir:
+            sizeLimit: 2Gi
+---
+# For the web app's page that connects Obsidian.
+apiVersion: v1
+kind: Service
+metadata:
+  name: secondbrain-sync
+  namespace: secondbrain
+  labels:
+    app: secondbrain-notes
+spec:
+  type: ClusterIP
+  # also while the worker, in the same pod, is not ready
+  publishNotReadyAddresses: true
+  selector:
+    app: secondbrain-notes
+  ports:
+    - name: sync
+      port: 3001
+      targetPort: sync
+      protocol: TCP
+---
+# Obsidian logins go to this port: only the web app may reach it, and nothing else in the pod.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: secondbrain-notes
+  namespace: secondbrain
+spec:
+  podSelector:
+    matchLabels:
+      app: secondbrain-notes
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: secondbrain
+      ports:
+        - protocol: TCP
+          port: 3001

@@ -9,3 +9,7 @@ data:
   PORT: "3000"
   # The same value in the web app, the transcriber and Whisper. An hour needs up to 2.8 GiB in Whisper.
   MAX_AUDIO_MINUTES: "60"
+  # The vault's name in Obsidian, for the "Open in Obsidian" links.
+  VAULT_NAME: "David Notes"
+  # The sync container, for Settings > Obsidian connection. SYNC_KEY is in its own secret.
+  SYNC_URL: "http://secondbrain-sync:3001"
