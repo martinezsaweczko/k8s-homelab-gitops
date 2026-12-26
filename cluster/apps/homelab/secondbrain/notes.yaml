@@ -103,7 +103,7 @@ spec:
               subPath: worker
         - name: sync
           # Flux ImagePolicy: flux-system/secondbrain-sync
-          image: ghcr.io/martinezsaweczko/secondbrain-sync:0.7.0 # {"$imagepolicy": "flux-system:secondbrain-sync"}
+          image: ghcr.io/martinezsaweczko/secondbrain-sync:0.8.0 # {"$imagepolicy": "flux-system:secondbrain-sync"}
           imagePullPolicy: IfNotPresent
           # waits until Obsidian is connected in the web app: Settings > Obsidian connection
           args: ["serve"]
