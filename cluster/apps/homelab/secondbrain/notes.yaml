@@ -33,7 +33,7 @@ spec:
       containers:
         - name: worker
           # Flux ImagePolicy: flux-system/secondbrain-worker
-          image: ghcr.io/martinezsaweczko/secondbrain-worker:0.6.0 # {"$imagepolicy": "flux-system:secondbrain-worker"}
+          image: ghcr.io/martinezsaweczko/secondbrain-worker:0.7.0 # {"$imagepolicy": "flux-system:secondbrain-worker"}
           imagePullPolicy: IfNotPresent
           env:
             - name: DATABASE_URL
@@ -58,6 +58,11 @@ spec:
               value: "40"
             - name: NOTES_MAX_DAILY_COST_USD
               value: "5"
+            # questions have limits of their own; at the limit, the app says so
+            - name: ASK_MAX_DAILY_RUNS
+              value: "60"
+            - name: ASK_MAX_DAILY_COST_USD
+              value: "3"
           ports:
             - name: http
               containerPort: 3000
@@ -98,7 +103,7 @@ spec:
               subPath: worker
         - name: sync
           # Flux ImagePolicy: flux-system/secondbrain-sync
-          image: ghcr.io/martinezsaweczko/secondbrain-sync:0.6.0 # {"$imagepolicy": "flux-system:secondbrain-sync"}
+          image: ghcr.io/martinezsaweczko/secondbrain-sync:0.7.0 # {"$imagepolicy": "flux-system:secondbrain-sync"}
           imagePullPolicy: IfNotPresent
           # waits until Obsidian is connected in the web app: Settings > Obsidian connection
           args: ["serve"]
