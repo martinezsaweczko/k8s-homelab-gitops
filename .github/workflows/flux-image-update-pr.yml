@@ -56,6 +56,10 @@ jobs:
           file=cluster/apps/homelab/whatsappbot-golang/deployment.yaml
           manual() { echo "Left for manual merge: $1" | tee -a "$GITHUB_STEP_SUMMARY"; exit 0; }
 
+          # Flux force-pushes this branch, so this commit may already be gone from it;
+          # the newer push has its own run
+          git cat-file -e "$HEAD_SHA^{commit}" 2>/dev/null || manual "$HEAD_SHA was replaced by a newer push"
+
           changed="$(git diff --no-renames --numstat "origin/main...$HEAD_SHA")"
           [ "$changed" = "$(printf '1\t1\t%s' "$file")" ] || manual "not only the WhatsApp bot image line changed"
 
