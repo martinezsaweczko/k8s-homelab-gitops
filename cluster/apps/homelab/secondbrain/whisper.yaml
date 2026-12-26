@@ -38,7 +38,7 @@ spec:
       containers:
         - name: whisper
           # Flux ImagePolicy: flux-system/secondbrain-whisper
-          image: ghcr.io/martinezsaweczko/secondbrain-whisper:0.4.0 # {"$imagepolicy": "flux-system:secondbrain-whisper"}
+          image: ghcr.io/martinezsaweczko/secondbrain-whisper:0.6.0 # {"$imagepolicy": "flux-system:secondbrain-whisper"}
           imagePullPolicy: IfNotPresent
           env:
             # one CPU of k8s3's six stays free for everything else
