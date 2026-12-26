@@ -16,7 +16,7 @@
       }
     ]
   },
-  "description": "secondBrain: transcription, notes, Claude cost and Obsidian Sync.",
+  "description": "secondBrain: transcription, notes, questions, Claude cost and Obsidian Sync.",
   "editable": true,
   "fiscalYearStartMonth": 0,
   "graphTooltip": 1,
@@ -210,7 +210,7 @@
     {
       "type": "stat",
       "title": "Longest wait",
-      "description": "Age of the oldest recording or text that is still being worked on.",
+      "description": "Age of the oldest recording, text or question that is still being worked on.",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
@@ -294,7 +294,7 @@
     {
       "type": "stat",
       "title": "Failed",
-      "description": "Recordings and notes that failed and were not retried or discarded.",
+      "description": "Recordings and notes that failed and were not retried or discarded, and questions that failed in the last 24 hours.",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
@@ -373,8 +373,8 @@
     },
     {
       "type": "stat",
-      "title": "Claude cost, last 24 h",
-      "description": "The worker stops at $5 in 24 hours.",
+      "title": "Claude cost for notes, last 24 h",
+      "description": "The worker stops at $5 in 24 hours. Questions have a limit of their own.",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
@@ -890,7 +890,7 @@
     },
     {
       "type": "timeseries",
-      "title": "Claude cost over the last 24 hours",
+      "title": "Claude cost of notes over the last 24 hours",
       "description": "Each point is the total of the 24 hours before it. The dashed line is the limit.",
       "datasource": {
         "type": "prometheus",
@@ -989,7 +989,7 @@
     },
     {
       "type": "timeseries",
-      "title": "Claude runs over the last 24 hours",
+      "title": "Claude runs for notes over the last 24 hours",
       "description": "The limit is 40.",
       "datasource": {
         "type": "prometheus",
@@ -1286,13 +1286,288 @@
     },
     {
       "type": "row",
-      "title": "Waiting and problems",
+      "title": "Questions",
       "collapsed": false,
       "panels": [],
       "id": 18,
       "gridPos": {
         "x": 0,
         "y": 39,
+        "w": 24,
+        "h": 1
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Time to answer the latest question",
+      "description": "From asking it to the whole answer. It includes the wait and, for a spoken one, Whisper.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "max(secondbrain_last_answer_seconds{job=~\"$job\"})",
+          "legendFormat": "Answer",
+          "refId": "A",
+          "range": true,
+          "instant": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "never",
+            "spanNulls": false,
+            "lineInterpolation": "stepAfter",
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "axisSoftMin": 0
+          },
+          "color": {
+            "mode": "palette-classic"
+          },
+          "noValue": "No data yet"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Answer"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#338ced"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": [],
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "id": 19,
+      "gridPos": {
+        "x": 0,
+        "y": 40,
+        "w": 8,
+        "h": 8
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Questions over the last 24 hours",
+      "description": "The limit is 60.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "max(secondbrain_ask_runs_24h{job=~\"$job\"})",
+          "legendFormat": "Questions",
+          "refId": "A",
+          "range": true,
+          "instant": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "never",
+            "spanNulls": false,
+            "lineInterpolation": "linear",
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "axisSoftMin": 0
+          },
+          "color": {
+            "mode": "palette-classic"
+          },
+          "noValue": "No data yet",
+          "decimals": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Questions"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#338ced"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": [],
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "id": 20,
+      "gridPos": {
+        "x": 8,
+        "y": 40,
+        "w": 8,
+        "h": 8
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Cost of questions over the last 24 hours",
+      "description": "The dashed line is the limit. It is separate from the limit for notes.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "max(secondbrain_ask_cost_usd_24h{job=~\"$job\"})",
+          "legendFormat": "Cost",
+          "refId": "A",
+          "range": true,
+          "instant": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyUSD",
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "never",
+            "spanNulls": false,
+            "lineInterpolation": "linear",
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "axisSoftMin": 0,
+            "thresholdsStyle": {
+              "mode": "dashed"
+            },
+            "axisSoftMax": 3
+          },
+          "color": {
+            "mode": "palette-classic"
+          },
+          "noValue": "No data yet",
+          "decimals": 2,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "transparent",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 3
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Cost"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#338ced"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": [],
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "id": 21,
+      "gridPos": {
+        "x": 16,
+        "y": 40,
+        "w": 8,
+        "h": 8
+      }
+    },
+    {
+      "type": "row",
+      "title": "Waiting and problems",
+      "collapsed": false,
+      "panels": [],
+      "id": 22,
+      "gridPos": {
+        "x": 0,
+        "y": 48,
         "w": 24,
         "h": 1
       }
@@ -1325,6 +1600,17 @@
           "expr": "max(secondbrain_oldest_waiting_seconds{job=~\"$job\",step=\"notes\"})",
           "legendFormat": "To become notes",
           "refId": "B",
+          "range": true,
+          "instant": false
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "max(secondbrain_oldest_waiting_seconds{job=~\"$job\",step=\"ask\"})",
+          "legendFormat": "To be answered",
+          "refId": "C",
           "range": true,
           "instant": false
         }
@@ -1398,6 +1684,21 @@
                 }
               }
             ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "To be answered"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#00a888"
+                }
+              }
+            ]
           }
         ]
       },
@@ -1413,10 +1714,10 @@
           "sort": "none"
         }
       },
-      "id": 19,
+      "id": 23,
       "gridPos": {
         "x": 0,
-        "y": 40,
+        "y": 49,
         "w": 12,
         "h": 8
       }
@@ -1476,10 +1777,10 @@
         "showHeader": true,
         "cellHeight": "sm"
       },
-      "id": 20,
+      "id": 24,
       "gridPos": {
         "x": 12,
-        "y": 40,
+        "y": 49,
         "w": 6,
         "h": 8
       }
@@ -1537,10 +1838,10 @@
         "showHeader": true,
         "cellHeight": "sm"
       },
-      "id": 21,
+      "id": 25,
       "gridPos": {
         "x": 18,
-        "y": 40,
+        "y": 49,
         "w": 6,
         "h": 8
       }
@@ -1644,6 +1945,6 @@
   "timezone": "Europe/Madrid",
   "title": "secondBrain - Service Overview",
   "uid": "secondbrain-ops",
-  "version": 1,
+  "version": 2,
   "weekStart": "monday"
 }
