@@ -13,3 +13,5 @@ data:
   VAULT_NAME: "David Notes"
   # The sync container, for Settings > Obsidian connection. SYNC_KEY is in its own secret.
   SYNC_URL: "http://secondbrain-sync:3001"
+  # Prometheus /metrics on its own port of the web app. The public route goes to port 3000 only.
+  METRICS_PORT: "9464"

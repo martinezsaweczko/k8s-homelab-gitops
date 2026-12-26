@@ -163,6 +163,19 @@ spec:
               path: /metrics
               interval: 30s
               scrapeTimeout: 10s
+        # secondbrain: only the web app has metrics, for all its parts.
+        - name: secondbrain
+          selector:
+            matchLabels:
+              app: secondbrain
+          namespaceSelector:
+            matchNames:
+              - secondbrain
+          endpoints:
+            - port: metrics
+              path: /metrics
+              interval: 30s
+              scrapeTimeout: 10s
     alertmanager:
       enabled: false
 
@@ -186,6 +199,32 @@ spec:
                     Not connected for 10 minutes, or its metrics are missing. If the
                     logs say "Client outdated (405)", run the whatsmeow-update
                     workflow in whatsapp-golang with min_age_days=0.
+      secondbrain:
+        groups:
+          - name: secondbrain
+            rules:
+              - alert: SecondBrainDown
+                expr: max(secondbrain_database_up{namespace="secondbrain"}) == 0 or absent(secondbrain_database_up{namespace="secondbrain"})
+                for: 10m
+                labels:
+                  severity: critical
+                annotations:
+                  summary: secondBrain does not answer, or cannot reach its database
+              - alert: SecondBrainSyncStopped
+                expr: max(secondbrain_sync_state{namespace="secondbrain",state="on"}) == 0
+                for: 30m
+                labels:
+                  severity: warning
+                annotations:
+                  summary: Obsidian Sync has not worked for 30 minutes
+                  description: Notes wait on the server. See Settings, Obsidian connection, in secondBrain.
+              - alert: SecondBrainWaiting
+                expr: max by (step) (secondbrain_oldest_waiting_seconds{namespace="secondbrain"}) > 1800
+                for: 5m
+                labels:
+                  severity: warning
+                annotations:
+                  summary: A recording or text has waited for more than 30 minutes
 
     nodeExporter:
       enabled: true
