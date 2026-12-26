@@ -33,7 +33,7 @@ spec:
       containers:
         - name: worker
           # Flux ImagePolicy: flux-system/secondbrain-worker
-          image: ghcr.io/martinezsaweczko/secondbrain-worker:0.4.0 # {"$imagepolicy": "flux-system:secondbrain-worker"}
+          image: ghcr.io/martinezsaweczko/secondbrain-worker:0.5.0 # {"$imagepolicy": "flux-system:secondbrain-worker"}
           imagePullPolicy: IfNotPresent
           env:
             - name: DATABASE_URL
@@ -98,7 +98,7 @@ spec:
               subPath: worker
         - name: sync
           # Flux ImagePolicy: flux-system/secondbrain-sync
-          image: ghcr.io/martinezsaweczko/secondbrain-sync:0.4.0 # {"$imagepolicy": "flux-system:secondbrain-sync"}
+          image: ghcr.io/martinezsaweczko/secondbrain-sync:0.5.0 # {"$imagepolicy": "flux-system:secondbrain-sync"}
           imagePullPolicy: IfNotPresent
           # waits until Obsidian is connected in the web app: Settings > Obsidian connection
           args: ["serve"]
