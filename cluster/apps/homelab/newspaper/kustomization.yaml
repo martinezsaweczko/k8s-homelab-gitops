@@ -14,4 +14,3 @@ resources:
   - httproute-public.yaml
   - image-repository.yaml
   - image-policy.yaml
-  - image-update-automation.yaml

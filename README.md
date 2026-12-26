@@ -291,14 +291,14 @@ For resources like `Gateway`, `HTTPRoute`, `Deployment`, `ConfigMap`, etc., edit
 
 ### Upgrading container images
 
-`notifierwhatsapp` image updates are automated via Flux `ImageUpdateAutomation`. The workflow is:
+App image updates are automated via Flux `ImageUpdateAutomation`. The workflow is:
 
 1. `ImageRepository` scans the registry.
 2. `ImagePolicy` selects the latest matching tag.
-3. `ImageUpdateAutomation` updates the deployment image and pushes to the `flux-image-updates` branch.
+3. A single `ImageUpdateAutomation` (`cluster/apps/homelab/image-automation/`) updates the images of all apps and pushes to the `flux-image-updates` branch.
 4. A GitHub Actions workflow opens a PR.
 
-You can add the same pattern to other applications by creating `ImageRepository`, `ImagePolicy`, and `ImageUpdateAutomation` resources.
+You can add the same pattern to other applications by creating `ImageRepository` and `ImagePolicy` resources and adding the `$imagepolicy` marker to the image line. Do not add another `ImageUpdateAutomation`: several of them would force-push over each other on the shared branch.
 
 ### Verify the upgrade
 
@@ -542,7 +542,7 @@ The fix is in `cluster/flux-system/`:
 
 - `image-automation-deploy-key.sops.yaml` — SOPS-encrypted SSH deploy key with write access.
 - `image-automation-gitrepo.yaml` — writable `GitRepository` named `k8s-homelab-gitops-writable` using SSH.
-- `cluster/apps/homelab/notifierwhatsapp/image-update-automation.yaml` now references the writable source.
+- `cluster/apps/homelab/image-automation/image-update-automation.yaml` references the writable source.
 
 The public key to add to GitHub as a deploy key with **Write access**:
 
