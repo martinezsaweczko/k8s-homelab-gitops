@@ -33,7 +33,7 @@ spec:
       containers:
         - name: worker
           # Flux ImagePolicy: flux-system/secondbrain-worker
-          image: ghcr.io/martinezsaweczko/secondbrain-worker:0.7.0 # {"$imagepolicy": "flux-system:secondbrain-worker"}
+          image: ghcr.io/martinezsaweczko/secondbrain-worker:0.8.0 # {"$imagepolicy": "flux-system:secondbrain-worker"}
           imagePullPolicy: IfNotPresent
           env:
             - name: DATABASE_URL
