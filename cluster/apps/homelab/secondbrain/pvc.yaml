@@ -23,3 +23,42 @@ spec:
   resources:
     requests:
       storage: 5Gi
+---
+# The server's copy of the Obsidian vault.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: secondbrain-vault
+  namespace: secondbrain
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: ceph-csi-rbd
+  resources:
+    requests:
+      storage: 5Gi
+---
+# Obsidian Sync login and encryption key, what was synced, and 3 dated copies of the vault.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: secondbrain-sync-state
+  namespace: secondbrain
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: ceph-csi-rbd
+  resources:
+    requests:
+      storage: 10Gi
+---
+# Claude Code, installed on first start.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: secondbrain-worker-state
+  namespace: secondbrain
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: ceph-csi-rbd
+  resources:
+    requests:
+      storage: 3Gi

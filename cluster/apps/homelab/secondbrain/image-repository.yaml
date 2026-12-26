@@ -17,3 +17,23 @@ spec:
   image: ghcr.io/martinezsaweczko/secondbrain-whisper
   interval: 1m
   provider: generic
+---
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImageRepository
+metadata:
+  name: secondbrain-worker
+  namespace: flux-system
+spec:
+  image: ghcr.io/martinezsaweczko/secondbrain-worker
+  interval: 1m
+  provider: generic
+---
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImageRepository
+metadata:
+  name: secondbrain-sync
+  namespace: flux-system
+spec:
+  image: ghcr.io/martinezsaweczko/secondbrain-sync
+  interval: 1m
+  provider: generic
