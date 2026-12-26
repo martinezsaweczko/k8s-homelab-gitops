@@ -33,7 +33,7 @@ spec:
       containers:
         - name: worker
           # Flux ImagePolicy: flux-system/secondbrain-worker
-          image: ghcr.io/martinezsaweczko/secondbrain-worker:0.3.0 # {"$imagepolicy": "flux-system:secondbrain-worker"}
+          image: ghcr.io/martinezsaweczko/secondbrain-worker:0.4.0 # {"$imagepolicy": "flux-system:secondbrain-worker"}
           imagePullPolicy: IfNotPresent
           env:
             - name: DATABASE_URL
@@ -98,19 +98,19 @@ spec:
               subPath: worker
         - name: sync
           # Flux ImagePolicy: flux-system/secondbrain-sync
-          image: ghcr.io/martinezsaweczko/secondbrain-sync:0.3.0 # {"$imagepolicy": "flux-system:secondbrain-sync"}
+          image: ghcr.io/martinezsaweczko/secondbrain-sync:0.4.0 # {"$imagepolicy": "flux-system:secondbrain-sync"}
           imagePullPolicy: IfNotPresent
-          # waits until someone has logged in to Obsidian, once, by hand
-          command:
-            - sh
-            - -c
-            - |
-              [ -e /state/ready ] || echo "Waiting for the one-time Obsidian setup."
-              trap 'exit 0' TERM
-              until [ -e /state/ready ]; do sleep 5 & wait $!; done
-              trap - TERM
-              exec sh /app/entrypoint.sh run
+          # waits until Obsidian is connected in the web app: Settings > Obsidian connection
+          args: ["serve"]
           env:
+            # for this container and the web app only: never give it to the worker
+            - name: SYNC_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: secondbrain-sync
+                  key: SYNC_KEY
+            - name: PORT
+              value: "3001"
             - name: SYNC_VAULT
               value: "David Notes"
             - name: SYNC_DEVICE
@@ -118,6 +118,17 @@ spec:
             # two-way, but the image lets only changes in inbox/ leave
             - name: SYNC_MODE
               value: bidirectional
+          ports:
+            - name: sync
+              containerPort: 3001
+              protocol: TCP
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: sync
+            initialDelaySeconds: 10
+            periodSeconds: 30
+            timeoutSeconds: 5
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:
@@ -151,3 +162,43 @@ spec:
         - name: tmp
           emptyDir:
             sizeLimit: 2Gi
+---
+# For the web app's page that connects Obsidian.
+apiVersion: v1
+kind: Service
+metadata:
+  name: secondbrain-sync
+  namespace: secondbrain
+  labels:
+    app: secondbrain-notes
+spec:
+  type: ClusterIP
+  # also while the worker, in the same pod, is not ready
+  publishNotReadyAddresses: true
+  selector:
+    app: secondbrain-notes
+  ports:
+    - name: sync
+      port: 3001
+      targetPort: sync
+      protocol: TCP
+---
+# Obsidian logins go to this port: only the web app may reach it, and nothing else in the pod.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: secondbrain-notes
+  namespace: secondbrain
+spec:
+  podSelector:
+    matchLabels:
+      app: secondbrain-notes
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: secondbrain
+      ports:
+        - protocol: TCP
+          port: 3001

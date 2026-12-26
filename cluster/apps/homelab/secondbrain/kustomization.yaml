@@ -5,6 +5,7 @@ resources:
   - secret.sops.yaml
   - secret-notes.sops.yaml
   - secret-vault-owner.sops.yaml
+  - secret-sync.sops.yaml
   - configmap.yaml
   - pvc.yaml
   - deployment.yaml

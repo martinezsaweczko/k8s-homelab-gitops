@@ -11,3 +11,5 @@ data:
   MAX_AUDIO_MINUTES: "60"
   # The vault's name in Obsidian, for the "Open in Obsidian" links.
   VAULT_NAME: "David Notes"
+  # The sync container, for Settings > Obsidian connection. SYNC_KEY is in its own secret.
+  SYNC_URL: "http://secondbrain-sync:3001"

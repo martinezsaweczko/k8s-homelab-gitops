@@ -24,7 +24,7 @@ spec:
       containers:
         - name: secondbrain
           # Flux ImagePolicy: flux-system/secondbrain
-          image: ghcr.io/martinezsaweczko/secondbrain:0.3.0 # {"$imagepolicy": "flux-system:secondbrain"}
+          image: ghcr.io/martinezsaweczko/secondbrain:0.4.0 # {"$imagepolicy": "flux-system:secondbrain"}
           imagePullPolicy: IfNotPresent
           envFrom:
             - configMapRef:
@@ -33,6 +33,8 @@ spec:
                 name: secondbrain
             - secretRef:
                 name: secondbrain-vault-owner
+            - secretRef:
+                name: secondbrain-sync
           ports:
             - name: http
               containerPort: 3000
