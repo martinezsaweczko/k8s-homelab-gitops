@@ -10,8 +10,6 @@ kind: NodeHealthCheck
 metadata:
   name: nodes
 spec:
-  pauseRequests:
-    - "MicroK8s upgrade to 1.36"
   # Only nodes with an agent. A node without one would not reboot itself, and after
   # safeTimeToAssumeNodeRebootedSeconds its disks would be released while it may still write.
   selector:
