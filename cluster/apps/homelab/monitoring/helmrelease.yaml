@@ -96,7 +96,7 @@ spec:
             matchNames:
               - cert-manager
           endpoints:
-            - port: tcp-prometheus-servicemonitor
+            - targetPort: 9402
               path: /metrics
               interval: 60s
               scrapeTimeout: 30s
