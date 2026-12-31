@@ -1,0 +1,73 @@
+---
+# Enforces CrowdSec's bans. Envoy asks it "allow or deny?" for each request on
+# the routes that have a SecurityPolicy pointing here (crowdsec-securitypolicy.yaml
+# in each public app). Community project: CrowdSec has no Envoy bouncer of its own.
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: envoy-proxy-bouncer
+  namespace: flux-system
+spec:
+  interval: 1h
+  # Also the Service name used by the SecurityPolicies.
+  releaseName: envoy-proxy-bouncer
+  targetNamespace: crowdsec
+  dependsOn:
+    - name: crowdsec
+  chart:
+    spec:
+      chart: envoy-proxy-bouncer
+      version: "0.8.5"
+      sourceRef:
+        kind: HelmRepository
+        name: envoy-proxy-bouncer
+        namespace: flux-system
+      interval: 12h
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    remediation:
+      retries: 3
+  values:
+    replicaCount: 2
+    # Keep one running if a node fails.
+    affinity:
+      podAntiAffinity:
+        preferredDuringSchedulingIgnoredDuringExecution:
+          - weight: 100
+            podAffinityTerm:
+              topologyKey: kubernetes.io/hostname
+              labelSelector:
+                matchLabels:
+                  app.kubernetes.io/name: envoy-proxy-bouncer
+    resources:
+      requests:
+        cpu: 50m
+        memory: 64Mi
+      limits:
+        cpu: 500m
+        memory: 128Mi
+    config:
+      # The client IP is the last X-Forwarded-For entry, which Envoy adds itself.
+      # Keep this empty while the router forwards straight to the gateway: a proxy
+      # listed here would be skipped and the entry before it trusted instead.
+      trustedProxies: []
+      bouncer:
+        enabled: true
+        lapiURL: http://crowdsec-service.crowdsec.svc.cluster.local:8080
+        apiKeySecretRef:
+          name: crowdsec-bouncer
+          key: api-key
+      # The WAF (AppSec) comes in a later phase.
+      waf:
+        enabled: false
+      # Scraped by kube-prometheus-stack's additionalServiceMonitors.
+      prometheus:
+        enabled: true
+        port: 9090
+    # Namespaces whose SecurityPolicies may use the bouncer.
+    referenceGrant:
+      create: true
+      fromNamespaces:
+        - newspaper

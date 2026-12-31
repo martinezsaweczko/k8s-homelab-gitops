@@ -1,0 +1,23 @@
+---
+# Envoy asks the CrowdSec bouncer before each request, and banned IPs get a 403.
+# failOpen: if the bouncer is down or missing, requests go through unchecked.
+# Bodies are not sent on purpose: Envoy answers 413 to any body over the limit,
+# even with failOpen.
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: SecurityPolicy
+metadata:
+  name: newspaper-public-crowdsec
+  namespace: newspaper
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: newspaper-public
+  extAuth:
+    failOpen: true
+    timeout: 2s
+    grpc:
+      backendRefs:
+        - name: envoy-proxy-bouncer
+          namespace: crowdsec
+          port: 8080
