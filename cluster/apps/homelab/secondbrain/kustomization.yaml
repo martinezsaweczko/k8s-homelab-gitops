@@ -15,5 +15,6 @@ resources:
   - service.yaml
   - httproute-public.yaml
   - crowdsec-securitypolicy.yaml
+  - ratelimit-backendtrafficpolicy.yaml
   - image-repository.yaml
   - image-policy.yaml

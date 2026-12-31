@@ -1,0 +1,24 @@
+---
+# At most 300 requests per minute from one IP; the rest get a 429.
+# The busiest real use seen was 168 (late December 2026).
+# Each Envoy pod counts on its own, so the real ceiling can be higher.
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: BackendTrafficPolicy
+metadata:
+  name: newspaper-public-rate-limit
+  namespace: newspaper
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: newspaper-public
+  rateLimit:
+    local:
+      rules:
+        - clientSelectors:
+            - sourceCIDR:
+                type: Distinct
+                value: 0.0.0.0/0
+          limit:
+            requests: 300
+            unit: Minute
