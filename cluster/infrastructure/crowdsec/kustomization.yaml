@@ -4,4 +4,7 @@ resources:
   - namespace.yaml
   - helmrepository.yaml
   - helmrelease.yaml
+  - secret-bouncer.sops.yaml
+  - bouncer-helmrepository.yaml
+  - bouncer-helmrelease.yaml
   - networkpolicy.yaml

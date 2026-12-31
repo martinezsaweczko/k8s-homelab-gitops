@@ -1,6 +1,6 @@
 ---
 # CrowdSec reads the public gateway's access logs and decides which IPs to ban.
-# It only decides: nothing is blocked until a bouncer enforces the decisions.
+# It only decides: the bouncer (bouncer-helmrelease.yaml) enforces the bans.
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:
@@ -33,6 +33,13 @@ spec:
     # Local API: stores the bans (SQLite) and exchanges attacker IPs with the
     # CrowdSec network for the community blocklist.
     lapi:
+      env:
+        # Registers the bouncer under the name "envoy" when the pod starts.
+        - name: BOUNCER_KEY_envoy
+          valueFrom:
+            secretKeyRef:
+              name: crowdsec-bouncer
+              key: api-key
       resources:
         requests:
           cpu: 100m
@@ -70,6 +77,6 @@ spec:
           cpu: 500m
           memory: 250Mi
 
-    # The WAF. Enabled in a later phase, together with the bouncer.
+    # The WAF. Enabled in a later phase.
     appsec:
       enabled: false
