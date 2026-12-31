@@ -1,0 +1,15 @@
+---
+# While the WAF only logs, repeated matches must not ban anybody either: these
+# scenarios record "(simul)ban" and the bouncer never receives it.
+# Mounted by hand because the chart gives simulation.yaml to the agents only.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: crowdsec-appsec-simulation
+  namespace: crowdsec
+data:
+  simulation.yaml: |
+    simulation: false
+    exclusions:
+      - crowdsecurity/appsec-vpatch
+      - crowdsecurity/appsec-native

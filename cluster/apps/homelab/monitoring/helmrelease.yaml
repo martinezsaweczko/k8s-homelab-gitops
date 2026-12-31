@@ -201,6 +201,18 @@ spec:
               path: /metrics
               interval: 30s
               scrapeTimeout: 10s
+        - name: crowdsec-appsec
+          selector:
+            matchLabels:
+              app: crowdsec-appsec-service
+          namespaceSelector:
+            matchNames:
+              - crowdsec
+          endpoints:
+            - port: metrics
+              path: /metrics
+              interval: 30s
+              scrapeTimeout: 10s
         - name: crowdsec-bouncer
           selector:
             matchLabels:
@@ -262,6 +274,40 @@ spec:
                   severity: warning
                 annotations:
                   summary: A recording or text has waited for more than 30 minutes
+      # The public apps stay up when these fire, but without protection.
+      crowdsec:
+        groups:
+          - name: crowdsec
+            rules:
+              - alert: CrowdSecBouncerNotProtecting
+                expr: max(bouncer_lapi_stream_connected) == 0 or absent(bouncer_lapi_stream_connected)
+                for: 5m
+                labels:
+                  severity: critical
+                annotations:
+                  summary: Banned IPs are not being blocked on the public apps
+                  description: >-
+                    No bouncer has a working connection to CrowdSec, so requests go
+                    through unchecked. "access forbidden" in the bouncer logs means
+                    its key does not match the one registered in the Local API.
+              - alert: CrowdSecWafFailing
+                expr: sum(increase(bouncer_waf_errors_total[10m])) > 10 or absent(up{job="crowdsec-appsec-service"} == 1)
+                for: 10m
+                labels:
+                  severity: warning
+                annotations:
+                  summary: The WAF is down or failing, and requests skip its check
+              - alert: CrowdSecNotReadingLogs
+                expr: >-
+                  sum(increase(cs_parser_hits_ko_total{job="crowdsec-agent-service"}[30m]))
+                  > 0.5 * sum(increase(cs_filesource_hits_total{job="crowdsec-agent-service"}[30m]))
+                  or absent(up{job="crowdsec-agent-service"} == 1)
+                for: 15m
+                labels:
+                  severity: warning
+                annotations:
+                  summary: CrowdSec does not understand the gateway logs, or no agent is up
+                  description: New attackers are not detected. Existing bans still apply.
 
     nodeExporter:
       enabled: true

@@ -59,9 +59,15 @@ spec:
         apiKeySecretRef:
           name: crowdsec-bouncer
           key: api-key
-      # The WAF (AppSec) comes in a later phase.
+      # Bans still apply when the WAF is down or slow; only its check is skipped.
       waf:
-        enabled: false
+        enabled: true
+        appSecURL: http://crowdsec-appsec-service.crowdsec.svc.cluster.local:7422
+        apiKeySecretRef:
+          name: crowdsec-bouncer
+          key: api-key
+        httpTimeout: 1s
+        failOpen: true
       # Scraped by kube-prometheus-stack's additionalServiceMonitors.
       prometheus:
         enabled: true
