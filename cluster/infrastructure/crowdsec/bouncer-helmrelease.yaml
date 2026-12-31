@@ -71,3 +71,6 @@ spec:
       create: true
       fromNamespaces:
         - newspaper
+        - secondbrain
+        - mentorium-studio
+        - whatsappbot-golang

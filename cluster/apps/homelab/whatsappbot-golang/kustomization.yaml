@@ -9,6 +9,7 @@ resources:
   - deployment.yaml
   - service.yaml
   - httproute-public.yaml
+  - crowdsec-securitypolicy.yaml
   - httproute-internal.yaml
   - image-repository.yaml
   - image-policy.yaml
