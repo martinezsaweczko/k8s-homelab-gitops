@@ -176,6 +176,31 @@ spec:
               path: /metrics
               interval: 30s
               scrapeTimeout: 10s
+        # CrowdSec: the Local API (bans) and the agents (log parsing, scenarios).
+        - name: crowdsec-lapi
+          selector:
+            matchLabels:
+              app: crowdsec-service
+          namespaceSelector:
+            matchNames:
+              - crowdsec
+          endpoints:
+            - port: metrics
+              path: /metrics
+              interval: 30s
+              scrapeTimeout: 10s
+        - name: crowdsec-agent
+          selector:
+            matchLabels:
+              app: crowdsec-agent-service
+          namespaceSelector:
+            matchNames:
+              - crowdsec
+          endpoints:
+            - port: metrics
+              path: /metrics
+              interval: 30s
+              scrapeTimeout: 10s
     alertmanager:
       enabled: false
 
