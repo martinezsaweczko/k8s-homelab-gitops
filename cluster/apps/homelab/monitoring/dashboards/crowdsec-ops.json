@@ -16,7 +16,7 @@
       }
     ]
   },
-  "description": "CrowdSec: attacks detected on the public gateway, active bans and detection health.",
+  "description": "CrowdSec: attacks on the public gateway, bans, WAF and detection health.",
   "editable": true,
   "fiscalYearStartMonth": 0,
   "graphTooltip": 1,
@@ -267,7 +267,7 @@
     {
       "type": "stat",
       "title": "Banned by us",
-      "description": "IPs banned now because of what they did here. A ban only blocks traffic on routes that use the bouncer.",
+      "description": "IPs banned now because of what they did here.",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
@@ -469,13 +469,585 @@
     },
     {
       "type": "row",
-      "title": "Attacks",
+      "title": "Protection",
       "collapsed": false,
       "panels": [],
       "id": 8,
       "gridPos": {
         "x": 0,
         "y": 5,
+        "w": 24,
+        "h": 1
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Bouncers connected",
+      "description": "Bouncers with a working connection to CrowdSec. At 0, bans are not enforced and the apps stay open.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum(bouncer_lapi_stream_connected{job=\"envoy-proxy-bouncer\"}) or vector(0)",
+          "legendFormat": "__auto",
+          "refId": "A",
+          "range": false,
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "color": {
+            "mode": "thresholds"
+          },
+          "noValue": "No data yet",
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              },
+              {
+                "color": "green",
+                "value": 2
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "textMode": "auto",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false
+      },
+      "id": 9,
+      "gridPos": {
+        "x": 0,
+        "y": 6,
+        "w": 4,
+        "h": 4
+      }
+    },
+    {
+      "type": "stat",
+      "title": "WAF",
+      "description": "Is the part that checks each request up?",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "max(up{job=\"crowdsec-appsec-service\"})",
+          "legendFormat": "__auto",
+          "refId": "A",
+          "range": false,
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "color": {
+            "mode": "thresholds"
+          },
+          "noValue": "No data yet",
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "✕ Down",
+                  "color": "red",
+                  "index": 0
+                },
+                "1": {
+                  "text": "✓ Up",
+                  "color": "green",
+                  "index": 1
+                }
+              }
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "textMode": "auto",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false
+      },
+      "id": 10,
+      "gridPos": {
+        "x": 4,
+        "y": 6,
+        "w": 4,
+        "h": 4
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Blocked, last 24 h",
+      "description": "Requests answered with 403 because the IP is banned or the WAF refused them.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum(increase(bouncer_requests_total{job=\"envoy-proxy-bouncer\",action=\"ban\"}[24h])) or vector(0)",
+          "legendFormat": "__auto",
+          "refId": "A",
+          "range": false,
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "color": {
+            "mode": "thresholds"
+          },
+          "noValue": "No data yet",
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "textMode": "auto",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false
+      },
+      "id": 11,
+      "gridPos": {
+        "x": 8,
+        "y": 6,
+        "w": 4,
+        "h": 4
+      }
+    },
+    {
+      "type": "stat",
+      "title": "WAF matches, last 24 h",
+      "description": "Requests that matched a WAF rule. In log-only mode they are recorded, not blocked.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum(increase(cs_appsec_block_total{job=\"crowdsec-appsec-service\"}[24h])) or vector(0)",
+          "legendFormat": "__auto",
+          "refId": "A",
+          "range": false,
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "color": {
+            "mode": "thresholds"
+          },
+          "noValue": "No data yet",
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "textMode": "auto",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false
+      },
+      "id": 12,
+      "gridPos": {
+        "x": 12,
+        "y": 6,
+        "w": 4,
+        "h": 4
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Unchecked, last 24 h",
+      "description": "Requests that skipped a check because the bouncer or the WAF failed.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "(sum(increase(bouncer_requests_total{job=\"envoy-proxy-bouncer\",action=\"error\"}[24h])) or vector(0)) + (sum(increase(bouncer_waf_errors_total{job=\"envoy-proxy-bouncer\"}[24h])) or vector(0))",
+          "legendFormat": "__auto",
+          "refId": "A",
+          "range": false,
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "color": {
+            "mode": "thresholds"
+          },
+          "noValue": "No data yet",
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "textMode": "auto",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false
+      },
+      "id": 13,
+      "gridPos": {
+        "x": 16,
+        "y": 6,
+        "w": 4,
+        "h": 4
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Added delay",
+      "description": "Average time the bouncer adds to each request, WAF included.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum(rate(bouncer_request_duration_seconds_sum{job=\"envoy-proxy-bouncer\"}[1h])) / (sum(rate(bouncer_request_duration_seconds_count{job=\"envoy-proxy-bouncer\"}[1h])) > 0)",
+          "legendFormat": "__auto",
+          "refId": "A",
+          "range": false,
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "color": {
+            "mode": "thresholds"
+          },
+          "noValue": "No data yet",
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "textMode": "auto",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false
+      },
+      "id": 14,
+      "gridPos": {
+        "x": 20,
+        "y": 6,
+        "w": 4,
+        "h": 4
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Requests blocked, per minute",
+      "description": "403 answers from the bouncer on the public apps.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "60 * (sum(rate(bouncer_requests_total{job=\"envoy-proxy-bouncer\",action=\"ban\"}[5m])) or vector(0))",
+          "legendFormat": "Blocked",
+          "refId": "A",
+          "range": true,
+          "instant": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "noValue": "No data yet",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "never",
+            "spanNulls": false,
+            "lineInterpolation": "linear",
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "axisSoftMin": 0
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Blocked"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#338ced"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": [],
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "id": 15,
+      "gridPos": {
+        "x": 0,
+        "y": 10,
+        "w": 12,
+        "h": 8
+      }
+    },
+    {
+      "type": "table",
+      "title": "WAF rules matched, last 7 days",
+      "description": "Look here for false positives before the WAF starts blocking.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sort_desc(sum by (rule_name) (max_over_time(cs_appsec_rule_hits{job=\"crowdsec-appsec-service\"}[7d])) > 0)",
+          "refId": "A",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "renameByName": {
+              "rule_name": "Rule",
+              "Value": "How many"
+            },
+            "indexByName": {
+              "rule_name": 0,
+              "Value": 1
+            }
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "None",
+          "custom": {
+            "minWidth": 60,
+            "align": "left"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "id": 16,
+      "gridPos": {
+        "x": 12,
+        "y": 10,
+        "w": 12,
+        "h": 8
+      }
+    },
+    {
+      "type": "row",
+      "title": "Attacks",
+      "collapsed": false,
+      "panels": [],
+      "id": 17,
+      "gridPos": {
+        "x": 0,
+        "y": 18,
         "w": 24,
         "h": 1
       }
@@ -554,10 +1126,10 @@
           "sort": "none"
         }
       },
-      "id": 9,
+      "id": 18,
       "gridPos": {
         "x": 0,
-        "y": 6,
+        "y": 19,
         "w": 12,
         "h": 8
       }
@@ -615,10 +1187,10 @@
         "showHeader": true,
         "cellHeight": "sm"
       },
-      "id": 10,
+      "id": 19,
       "gridPos": {
         "x": 12,
-        "y": 6,
+        "y": 19,
         "w": 12,
         "h": 8
       }
@@ -697,10 +1269,10 @@
           "sort": "none"
         }
       },
-      "id": 11,
+      "id": 20,
       "gridPos": {
         "x": 0,
-        "y": 14,
+        "y": 27,
         "w": 12,
         "h": 8
       }
@@ -779,10 +1351,10 @@
           "sort": "none"
         }
       },
-      "id": 12,
+      "id": 21,
       "gridPos": {
         "x": 12,
-        "y": 14,
+        "y": 27,
         "w": 12,
         "h": 8
       }
@@ -792,10 +1364,10 @@
       "title": "Is detection working?",
       "collapsed": false,
       "panels": [],
-      "id": 13,
+      "id": 22,
       "gridPos": {
         "x": 0,
-        "y": 22,
+        "y": 35,
         "w": 24,
         "h": 1
       }
@@ -899,10 +1471,10 @@
           "sort": "none"
         }
       },
-      "id": 14,
+      "id": 23,
       "gridPos": {
         "x": 0,
-        "y": 23,
+        "y": 36,
         "w": 12,
         "h": 8
       }
@@ -980,10 +1552,10 @@
           "sort": "none"
         }
       },
-      "id": 15,
+      "id": 24,
       "gridPos": {
         "x": 12,
-        "y": 23,
+        "y": 36,
         "w": 12,
         "h": 8
       }
@@ -1087,10 +1659,10 @@
           "sort": "none"
         }
       },
-      "id": 16,
+      "id": 25,
       "gridPos": {
         "x": 0,
-        "y": 31,
+        "y": 44,
         "w": 12,
         "h": 8
       }
@@ -1169,10 +1741,10 @@
           "sort": "none"
         }
       },
-      "id": 17,
+      "id": 26,
       "gridPos": {
         "x": 12,
-        "y": 31,
+        "y": 44,
         "w": 12,
         "h": 8
       }
@@ -1223,6 +1795,6 @@
   "timezone": "Europe/Madrid",
   "title": "CrowdSec - Public Gateway Security",
   "uid": "crowdsec-ops",
-  "version": 1,
+  "version": 2,
   "weekStart": "monday"
 }

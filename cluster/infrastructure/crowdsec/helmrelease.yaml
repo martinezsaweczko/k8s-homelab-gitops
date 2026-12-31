@@ -77,6 +77,42 @@ spec:
           cpu: 500m
           memory: 250Mi
 
-    # The WAF. Enabled in a later phase.
+    # The WAF: the bouncer sends it each request's URL and headers before the app
+    # sees it. LOG-ONLY for now. To start blocking, set default_remediation to ban
+    # and remove appsec-simulation-configmap.yaml with its volume below.
     appsec:
-      enabled: false
+      enabled: true
+      acquisitions:
+        - source: appsec
+          listen_addr: 0.0.0.0:7422
+          path: /
+          appsec_configs:
+            - homelab/public-apps
+          labels:
+            type: appsec
+      configs:
+        public-apps.yaml: |
+          name: homelab/public-apps
+          default_remediation: allow
+          inband_rules:
+            - crowdsecurity/base-config
+            - crowdsecurity/vpatch-*
+            - crowdsecurity/generic-*
+      env:
+        - name: COLLECTIONS
+          value: crowdsecurity/appsec-virtual-patching crowdsecurity/appsec-generic-rules
+      extraVolumes:
+        - name: appsec-simulation
+          configMap:
+            name: crowdsec-appsec-simulation
+      extraVolumeMounts:
+        - name: appsec-simulation
+          mountPath: /etc/crowdsec/simulation.yaml
+          subPath: simulation.yaml
+      resources:
+        requests:
+          cpu: 100m
+          memory: 128Mi
+        limits:
+          cpu: "1"
+          memory: 512Mi
