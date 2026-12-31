@@ -703,7 +703,7 @@
     {
       "type": "stat",
       "title": "WAF matches, last 24 h",
-      "description": "Requests that matched a WAF rule. In log-only mode they are recorded, not blocked.",
+      "description": "Requests that matched a WAF rule and got a 403.",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
@@ -981,7 +981,7 @@
     {
       "type": "table",
       "title": "WAF rules matched, last 7 days",
-      "description": "Look here for false positives before the WAF starts blocking.",
+      "description": "If the WAF blocks something legitimate, the rule to disable is here.",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
