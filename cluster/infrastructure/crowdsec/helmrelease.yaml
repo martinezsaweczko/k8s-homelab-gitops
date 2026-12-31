@@ -1,0 +1,75 @@
+---
+# CrowdSec reads the public gateway's access logs and decides which IPs to ban.
+# It only decides: nothing is blocked until a bouncer enforces the decisions.
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: crowdsec
+  namespace: flux-system
+spec:
+  interval: 1h
+  # Keeps the Service names short: crowdsec-service, crowdsec-agent-service.
+  releaseName: crowdsec
+  targetNamespace: crowdsec
+  chart:
+    spec:
+      chart: crowdsec
+      version: "0.24.3"
+      sourceRef:
+        kind: HelmRepository
+        name: crowdsec
+        namespace: flux-system
+      interval: 12h
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    remediation:
+      retries: 3
+  values:
+    # MicroK8s runs containerd; the chart defaults to docker's log format.
+    container_runtime: containerd
+
+    # Local API: stores the bans (SQLite) and exchanges attacker IPs with the
+    # CrowdSec network for the community blocklist.
+    lapi:
+      resources:
+        requests:
+          cpu: 100m
+          memory: 256Mi
+        limits:
+          cpu: 500m
+          memory: 500Mi
+      persistentVolume:
+        data:
+          storageClassName: ceph-csi-rbd
+          size: 1Gi
+        # Holds the CrowdSec network credentials.
+        config:
+          storageClassName: ceph-csi-rbd
+          size: 100Mi
+
+    # One pod per node, since the public Envoy pods can run on any of them.
+    agent:
+      acquisition:
+        # Only the public gateway. Envoy Gateway names its pods
+        # envoy-<gateway namespace>-<gateway name>-<hash>.
+        - namespace: envoy-gateway-system
+          podName: envoy-gateway-homelab-gateway-public-*
+          program: envoy
+          poll_without_inotify: true
+      env:
+        # Parser for Envoy's JSON access log, plus the generic HTTP scenarios.
+        - name: COLLECTIONS
+          value: yanis-kouidri/envoy
+      resources:
+        requests:
+          cpu: 50m
+          memory: 128Mi
+        limits:
+          cpu: 500m
+          memory: 250Mi
+
+    # The WAF. Enabled in a later phase, together with the bouncer.
+    appsec:
+      enabled: false
