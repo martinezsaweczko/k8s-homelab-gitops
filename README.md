@@ -16,13 +16,18 @@ cluster/
 │   ├── cert-manager-webhook-ionos.yaml
 │   ├── cert-manager-issuers.yaml
 │   ├── gateway-config.yaml
+│   ├── crowdsec.yaml
+│   ├── medik8s.yaml
 │   └── apps.yaml
 ├── infrastructure/
 │   ├── gateway-api/          # Envoy Gateway HelmRelease
 │   ├── cert-manager/         # cert-manager HelmRelease
 │   ├── cert-manager-webhook-ionos/   # IONOS DNS webhook for Let's Encrypt
 │   ├── cert-manager-issuers/         # ClusterIssuer + Certificates
-│   └── gateway-config/       # Gateway, HTTPRoutes, EnvoyProxy
+│   ├── gateway-config/       # Gateways, HTTPS redirects, EnvoyProxy
+│   ├── crowdsec/             # CrowdSec, WAF and Envoy bouncer for the public apps
+│   ├── medik8s/              # Operators that recover failed nodes
+│   └── medik8s-config/       # When a node counts as failed
 └── apps/
     └── homelab/              # Applications deployed to the homelab cluster
         ├── notifierwhatsapp/
@@ -51,8 +56,11 @@ Each Flux `Kustomization` uses `spec.dependsOn` to declare what must be ready be
 cluster (root Kustomization, reconciles everything)
 ├── infrastructure        # Envoy Gateway
 ├── cert-manager          # cert-manager core
-│   └── cert-manager-webhook-ionos
-│       └── cert-manager-issuers  # ClusterIssuer + Certificate
+│   ├── cert-manager-webhook-ionos
+│   │   └── cert-manager-issuers  # ClusterIssuer + Certificate
+│   └── medik8s
+│       └── medik8s-config
+├── crowdsec              # Protects the public apps; nothing depends on it
 └── gateway-config        # depends on infrastructure + cert-manager-issuers
     └── apps              # Grafana, Prometheus, notifierwhatsapp, Pi-hole
 ```
@@ -68,6 +76,9 @@ cluster (root Kustomization, reconciles everything)
 | `cert-manager-issuers` | `./cluster/infrastructure/cert-manager-issuers` | Creates ClusterIssuer and Certificates | `cert-manager-webhook-ionos` |
 | `gateway-config` | `./cluster/infrastructure/gateway-config` | Configures Gateway, listeners, HTTPRoutes, redirects | `infrastructure`, `cert-manager-issuers` |
 | `apps` | `./cluster/apps` | Deploys applications (Grafana, Prometheus, notifierwhatsapp, MySQL, Pi-hole) | `gateway-config` |
+| `crowdsec` | `./cluster/infrastructure/crowdsec` | Installs CrowdSec, its WAF and the Envoy bouncer | — (nothing depends on it either, on purpose) |
+| `medik8s` | `./cluster/infrastructure/medik8s` | Installs the medik8s operators, which recover a failed node by rebooting it | `cert-manager` |
+| `medik8s-config` | `./cluster/infrastructure/medik8s-config` | Decides when a node counts as failed (5 minutes NotReady) and which nodes take part | `medik8s` |
 
 ### Why `infrastructure/kustomization.yaml` only includes `gateway-api`
 
@@ -269,6 +280,8 @@ Flux will upgrade the release automatically.
 | kube-prometheus-stack | `cluster/apps/homelab/monitoring/helmrelease.yaml` |
 | prometheus-snmp-exporter | `cluster/apps/homelab/monitoring/snmp-exporter-helmrelease.yaml` |
 | pihole | `cluster/apps/homelab/pihole/helmrelease.yaml` |
+| crowdsec | `cluster/infrastructure/crowdsec/helmrelease.yaml` |
+| envoy-proxy-bouncer | `cluster/infrastructure/crowdsec/bouncer-helmrelease.yaml` |
 
 ### Upgrading Flux components
 
@@ -350,15 +363,22 @@ sops --encrypt --in-place ghcr-pull-secret.sops.yaml
 3. Verify the age recipient in the encrypted file matches the one used by the existing secrets (`sops` picks the nearest `.sops.yaml`, so check both the root and `cluster/.sops.yaml`).
 4. Add `secret.sops.yaml` and `ghcr-pull-secret.sops.yaml` to the app `kustomization.yaml` (see the marker comment), add the flux-system secret to the `flux-system` kustomization, and delete the plaintext files. `apps` is `wait: true`, so a workload that never becomes Ready (missing secret / pull failure) blocks the whole `apps` Kustomization.
 
-## Internal Envoy Gateway
+## Envoy Gateways
 
-The cluster uses a single internal Envoy Gateway (`homelab-gateway-internal` at `172.26.20.34`) for all HTTPS web interfaces. It is **not** NATed to the internet, so every `HTTPRoute` attached to it is reachable only from inside the LAN.
+The cluster has two Envoy Gateways:
 
-### Why a single internal Gateway?
+| Gateway | IP | Reachable from |
+|---|---|---|
+| `homelab-gateway-internal` | `172.26.20.34` | LAN only. It is **not** NATed to the internet |
+| `homelab-gateway-public` | `172.26.20.37` | Internet, through the router |
+
+An `HTTPRoute` is public only if it is attached to `homelab-gateway-public`.
+
+### Why two Gateways?
 
 - **Security by default**: web UIs are not accidentally exposed to the internet.
 - **One internal entry point**: all internal web apps share one MetalLB IP and one TLS termination point.
-- **Easy to split later**: if a service needs to be public, a second public Gateway can be added and only that service's `HTTPRoute` moved.
+- **Public apps are opted in one by one**: an app is exposed by adding a separate public `HTTPRoute` (`httproute-public.yaml`), and only those routes get the internet-facing protection.
 
 ### How web apps are exposed
 
@@ -382,6 +402,17 @@ LAN client ──► 172.26.20.34:443 (homelab-gateway-internal LoadBalancer)
 | `notifierwhatsapp.martinez-saweczko.es` | `notifierwhatsapp:8080` | notifierwhatsapp API / Swagger |
 | `telegramdownloader.martinez-saweczko.es` | `telegram-download:8080` | telegram-download-golang API (no authentication: controls the Telegram account, LAN only; never on the public gateway) |
 
+### Current public web services
+
+| Hostname | App directory |
+|---|---|
+| `kiosko.martinez-saweczko.es` | `newspaper` |
+| `secondbrain.martinez-saweczko.es` | `secondbrain` |
+| `mentorium.martinez-saweczko.es` | `mentorium-studio` |
+| `kiosk.martinez-saweczko.es` | `whatsappbot-golang` |
+
+All of them are protected as described in [Public Apps Protection](#public-apps-protection-crowdsec--waf).
+
 ### Dedicated app LoadBalancers
 
 Some services need their own LoadBalancer IP rather than going through the Gateway:
@@ -391,8 +422,178 @@ Some services need their own LoadBalancer IP rather than going through the Gatew
 | `172.26.20.34` | Envoy Gateway proxy | Internal HTTPS entry point |
 | `172.26.20.35` | MySQL | Database access |
 | `172.26.20.36` | NetFlow collector | UDP NetFlow/IPFIX from MikroTik |
+| `172.26.20.37` | Envoy Gateway proxy | Public HTTPS entry point |
 | `172.26.20.38` | Pi-hole DNS | DNS sinkhole (UDP/TCP 53) |
 
+
+## Public Apps Protection (CrowdSec + WAF)
+
+Every request from the internet to a public app is checked before it reaches the app. [CrowdSec](https://www.crowdsec.net/) bans attacking IPs, its WAF (AppSec) looks for known exploits, and Envoy limits how fast one IP can send requests.
+
+If CrowdSec breaks, the apps stay up and requests go through unchecked. This is on purpose: an outage of the protection must not become an outage of the apps.
+
+### Why each part?
+
+| Part | What it does | Without it |
+|------|--------------|------------|
+| Agent (one pod per node) | Reads the public gateway's access logs and spots attack patterns, such as scanning for hidden files | Only IPs already known to the CrowdSec network are banned |
+| Local API (LAPI) | Stores the bans and exchanges attacker IPs with the CrowdSec network | No bans at all |
+| AppSec (the WAF) | Checks each request's URL and headers against known exploits | An attack is only noticed afterwards, in the logs |
+| [envoy-proxy-bouncer](https://github.com/kdwils/envoy-proxy-crowdsec-bouncer) (two pods) | Tells Envoy to allow or refuse each request. It is a community project: CrowdSec has no Envoy bouncer of its own | CrowdSec decides, but nothing is blocked |
+| `SecurityPolicy` in each app | Makes Envoy ask the bouncer | That app is not protected |
+| `BackendTrafficPolicy` in each app | Limits requests per IP. Envoy does this itself, without CrowdSec | One IP can flood the app |
+
+### Architecture
+
+```
+Internet ──► homelab-gateway-public (Envoy, 172.26.20.37)
+                 │
+                 ├─ 1. allow or refuse? ──► envoy-proxy-bouncer ──► AppSec (WAF)
+                 │       403 if refused            ▲
+                 │                                 │ bans
+                 ├─ 2. too many requests?     CrowdSec LAPI ◄──► CrowdSec network
+                 │       429 if so                 ▲
+                 │                                 │ attacks found
+                 ├─ 3. app                    CrowdSec agents
+                 │                                 ▲
+                 └─ access logs ───────────────────┘
+```
+
+### Files
+
+| File | Purpose |
+|------|---------|
+| `cluster/flux-system/crowdsec.yaml` | Flux layer. Nothing depends on it, so a broken CrowdSec cannot stop the apps from deploying |
+| `cluster/infrastructure/crowdsec/helmrelease.yaml` | CrowdSec: agents, LAPI and the WAF rules |
+| `cluster/infrastructure/crowdsec/bouncer-helmrelease.yaml` | The bouncer, and the namespaces allowed to use it |
+| `cluster/infrastructure/crowdsec/secret-bouncer.sops.yaml` | Key the bouncer uses to talk to CrowdSec (encrypted) |
+| `cluster/infrastructure/crowdsec/networkpolicy.yaml` | Who may reach CrowdSec and the bouncer |
+| `cluster/apps/homelab/<app>/crowdsec-securitypolicy.yaml` | Turns on the checks for one app |
+| `cluster/apps/homelab/<app>/ratelimit-backendtrafficpolicy.yaml` | Requests per minute allowed from one IP |
+| `cluster/apps/homelab/monitoring/dashboards/crowdsec-ops.json` | Grafana dashboard |
+| `cluster/apps/homelab/monitoring/helmrelease.yaml` | Metrics scraping and the three alerts |
+
+### Is the WAF blocking or only recording?
+
+`default_remediation` in `helmrelease.yaml` decides:
+
+- `allow`: log-only. Matches are recorded and the request goes through. `appsec-simulation-configmap.yaml` must also be mounted, because without it CrowdSec still bans an IP after a second match.
+- `ban`: the request gets a 403, and an IP that keeps matching is banned.
+
+IP bans work the same way in both modes.
+
+### Daily use
+
+These commands use a shortcut:
+
+```bash
+alias cscli='kubectl exec -n crowdsec deploy/crowdsec-lapi -- cscli'
+```
+
+| I want to... | Command |
+|---|---|
+| See who is banned by this cluster | `cscli decisions list` |
+| Check one IP, including the community blocklist | `cscli decisions list --all --ip <ip>` |
+| Unban an IP | `cscli decisions delete --ip <ip>` |
+| Ban an IP | `cscli decisions add --ip <ip> --duration 24h` |
+| See what the WAF matched | `cscli alerts list --kind waf` |
+| See the details of one match | `cscli alerts inspect <id> --details` |
+| Never ban or block an IP | `cscli allowlists create trusted -d "Never ban"` (once), then `cscli allowlists add trusted <ip>` |
+
+Changes can take up to a minute to reach the bouncer and the WAF. Bans and allowlists live in CrowdSec's database, not in Git.
+
+**Someone cannot get in.** The status code says why:
+
+- **403**: banned, or refused by the WAF. Check their IP with the commands above. The app itself can also answer 403.
+- **429**: over the rate limit. kiosko also answers 429 after too many failed logins.
+
+**The WAF refuses something legitimate.** Find the rule name in the alert, then switch off that rule under `configs` in `helmrelease.yaml`:
+
+```yaml
+public-apps.yaml: |
+  name: homelab/public-apps
+  # ...
+  on_load:
+    - apply:
+        - RemoveInBandRuleByName("crowdsecurity/vpatch-env-access")
+```
+
+### Protecting a new public app
+
+1. Copy `crowdsec-securitypolicy.yaml` and `ratelimit-backendtrafficpolicy.yaml` from another public app, and change the names, the namespace and the target `HTTPRoute`.
+2. Add both files to the app's `kustomization.yaml`.
+3. Add the app's namespace to `referenceGrant.fromNamespaces` in `bouncer-helmrelease.yaml`. If this is missing, the app is not protected.
+4. Test it with a ban, as described under Verification.
+
+### Switching it off
+
+- **One app**: remove `crowdsec-securitypolicy.yaml` from its `kustomization.yaml` and push.
+- **All apps, right now**: `kubectl scale -n crowdsec deploy/envoy-proxy-bouncer --replicas=0`. Requests then go through unchecked. Scale back to 2 to turn it on again. Rate limits are not affected.
+- **Only the WAF**: set `waf.enabled: false` in `bouncer-helmrelease.yaml` and push. Bans keep working.
+
+### Changing the bouncer key
+
+The LAPI only registers the key if no bouncer called `envoy` exists yet, so the old one has to be deleted. The apps are unprotected for a few minutes meanwhile.
+
+1. Run `sops cluster/infrastructure/crowdsec/secret-bouncer.sops.yaml`, change `api-key`, then push and wait for Flux.
+2. Register the new key and restart the bouncer:
+   ```bash
+   cscli bouncers delete envoy
+   kubectl rollout restart -n crowdsec deploy/crowdsec-lapi
+   kubectl rollout status -n crowdsec deploy/crowdsec-lapi
+   kubectl rollout restart -n crowdsec deploy/envoy-proxy-bouncer
+   ```
+3. Check that the bouncer logs do not say `access forbidden`.
+
+### Verification
+
+1. All pods are running (three agents, one LAPI, one AppSec, two bouncers):
+   ```bash
+   kubectl get pods -n crowdsec
+   ```
+2. The policies are in place, and each shows `Accepted` in its status:
+   ```bash
+   kubectl get securitypolicy,backendtrafficpolicy -A
+   kubectl describe securitypolicy -n newspaper newspaper-public-crowdsec
+   ```
+3. A ban works. Use a phone on mobile data, look up its public IP, and ban it for five minutes:
+   ```bash
+   cscli decisions add --ip <phone ip> --duration 5m
+   ```
+   The public apps answer 403 on the phone until you delete the ban or it expires.
+4. The WAF sees attacks. Run this from the LAN, so your public IP does not get banned. The request must appear in `cscli alerts list --kind waf`:
+   ```bash
+   curl -o /dev/null -w '%{http_code}\n' https://kiosko.martinez-saweczko.es/.git/config
+   ```
+
+### Dashboard and alerts
+
+Open **CrowdSec - Public Gateway Security** in Grafana. The alerts are Prometheus rules:
+
+| Alert | Meaning |
+|-------|---------|
+| `CrowdSecBouncerNotProtecting` | No bouncer is connected to CrowdSec, so banned IPs get in |
+| `CrowdSecWafFailing` | The WAF is down or failing, so requests skip its check |
+| `CrowdSecNotReadingLogs` | New attackers are not detected. Existing bans still apply |
+
+> **Alertmanager is off**, so nobody is notified. Firing alerts are only visible in Prometheus and Grafana.
+
+### Useful metrics
+
+| Metric | Description |
+|--------|-------------|
+| `bouncer_lapi_stream_connected` | 1 when the bouncer is receiving bans |
+| `bouncer_waf_errors_total` | WAF checks that failed, so the request went through |
+| `cs_filesource_hits_total` | Log lines read by the agents |
+| `cs_parser_hits_ko_total` | Log lines the agents could not understand |
+
+### Known limits
+
+- **Request bodies are not checked.** Attacks inside a form or an uploaded file are not seen. Envoy would refuse any body over a fixed size, which would break uploads.
+- **Devices on the LAN are not banned automatically**, because CrowdSec ignores private IPs. A blocking WAF still refuses their matching requests.
+- **Rate limits are counted per Envoy pod.** With two public pods, one IP can reach up to double the limit. People behind one shared address share one limit.
+- **Only IPv4 clients are rate limited.** IPv6 would need a second rule for `::/0`.
+- **Keep `trustedProxies` empty** in `bouncer-helmrelease.yaml` while the router forwards straight to the gateway. If a proxy such as Cloudflare is ever put in front, review it first: otherwise the proxy's IP is the one that gets banned.
 
 ## NetFlow Collection
 
