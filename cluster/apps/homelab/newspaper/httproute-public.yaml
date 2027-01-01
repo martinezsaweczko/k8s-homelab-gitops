@@ -27,6 +27,17 @@ spec:
       backendRefs:
         - name: newspaper
           port: 3000
+    # PDF downloads are tens of MB. Envoy's default route timeout (15s) covers the whole response,
+    # so it cut them off on slow connections.
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /pdf
+      timeouts:
+        request: 10m
+      backendRefs:
+        - name: newspaper
+          port: 3000
     - backendRefs:
         - name: newspaper
           port: 3000
