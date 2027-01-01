@@ -56,6 +56,22 @@ spec:
           storageClassName: ceph-csi-rbd
           size: 100Mi
 
+    config:
+      parsers:
+        s02-enrich:
+          # Kiosko loads dozens of newspaper covers at once, from URLs without an
+          # image extension. CrowdSec took them for pages and banned readers for
+          # crawling (http-crawl-non_statics). This marks the covers as static
+          # files, like any .jpg. Failed requests still count as probing.
+          # The zz- prefix makes it run after http-logs, which sets the field.
+          zz-kiosko-thumbs.yaml: |
+            name: homelab/kiosko-thumbs
+            description: "Treat the Kiosko newspaper covers as static files"
+            filter: "evt.Meta.service == 'http' && evt.Meta.target_fqdn == 'kiosko.martinez-saweczko.es' && evt.Meta.http_verb == 'GET' && evt.Meta.http_status in ['200', '304'] && evt.Meta.http_path matches '^/thumb/[A-Za-z0-9._-]+$'"
+            statics:
+              - parsed: static_ressource
+                value: "true"
+
     # One pod per node, since the public Envoy pods can run on any of them.
     agent:
       acquisition:
