@@ -34,7 +34,7 @@ spec:
             type: PathPrefix
             value: /pdf
       timeouts:
-        request: 2m
+        request: 10m
       backendRefs:
         - name: newspaper
           port: 3000
