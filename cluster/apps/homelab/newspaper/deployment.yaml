@@ -33,7 +33,7 @@ spec:
       containers:
         - name: newspaper
           # Flux ImagePolicy: flux-system/newspaper
-          image: ghcr.io/martinezsaweczko/newspaper:0.7.2 # {"$imagepolicy": "flux-system:newspaper"}
+          image: ghcr.io/martinezsaweczko/newspaper:0.8.0 # {"$imagepolicy": "flux-system:newspaper"}
           imagePullPolicy: IfNotPresent
           envFrom:
             - configMapRef:
